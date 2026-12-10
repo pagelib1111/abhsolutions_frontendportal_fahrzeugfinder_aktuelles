@@ -348,6 +348,7 @@ final class ABHSP_Platform {
         wp_nonce_field('abhsp_editorial_'.$id); echo '<input type="hidden" name="action" value="abhsp_save_editorial"><input type="hidden" name="entry" value="' . esc_attr((string)$id) . '"><table class="form-table"><tr><th><label for="title">Titel</label></th><td><input id="title" class="large-text" name="title" value="' . esc_attr($post->post_title) . '" required></td></tr><tr><th><label for="summary">Kurzbeschreibung</label></th><td><textarea id="summary" class="large-text" rows="3" name="summary">' . esc_textarea(get_post_meta($id,'_abhsp_summary',true)?:$post->post_excerpt) . '</textarea></td></tr>';
         foreach($fields as $key=>$label) echo '<tr><th><label for="' . esc_attr($key) . '">' . esc_html($label) . '</label></th><td><input class="regular-text" id="' . esc_attr($key) . '" name="meta[' . esc_attr($key) . ']" value="' . esc_attr(get_post_meta($id,'_abhsp_'.$key,true)) . '"></td></tr>';
         echo '<tr><th><label for="details">Beschreibung</label></th><td><textarea class="large-text" rows="9" id="details" name="details">' . esc_textarea($post->post_content) . '</textarea></td></tr><tr><th>Startseite</th><td><label><input type="checkbox" name="featured" value="1" ' . checked(get_post_meta($id,'_abhsp_featured',true)==='1',true,false) . '> Als Fahrzeug auf der Startseite zeigen (max. 6)</label><br><label><input type="checkbox" name="monthly_offer" value="1" ' . checked(abhsp_offer_is_active($id),true,false) . '> Als Angebot des Monats kennzeichnen (zentrale Verwaltung hat Vorrang)</label></td></tr></table>';
+        if (!$is_vehicle) abhsp_news_fields($id,true);
         submit_button('Änderungen speichern'); echo '</form><p><a href="' . esc_url(admin_url('admin.php?page=abhsp-dashboard&view=' . ($is_vehicle?'vehicles':'news'))) . '">← Zurück zur Redaktion</a></p></div>';
     }
 
@@ -358,6 +359,7 @@ final class ABHSP_Platform {
         update_post_meta($id,'_abhsp_summary',sanitize_textarea_field(wp_unslash($_POST['summary']??'')));
         foreach((array)wp_unslash($_POST['meta']??array()) as $key=>$value) if (in_array($key,array('vehicle_type','body_type','application','base_vehicle','location','payload','availability','news_kind','event_date','event_location'),true)) update_post_meta($id,'_abhsp_'.$key,sanitize_text_field($value));
         if ($post->post_type==='abh_vehicle') { $was_featured=get_post_meta($id,'_abhsp_featured',true)==='1'; update_post_meta($id,'_abhsp_featured',!empty($_POST['featured']) && ($was_featured || $this->featured_count()<6)?'1':'0'); $this->set_monthly_offer($id,!empty($_POST['monthly_offer'])); }
+        if ($post->post_type==='abh_update') abhsp_news_save($id);
         $log=get_post_meta($id,'_abhsp_editorial_log',true); $log=is_array($log)?$log:array(); $log[]=array('user_id'=>get_current_user_id(),'date'=>current_time('mysql')); update_post_meta($id,'_abhsp_editorial_log',array_slice($log,-30));
         wp_safe_redirect(add_query_arg(array('page'=>'abhsp-edit-entry','entry'=>$id,'saved'=>'1'),admin_url('admin.php'))); exit;
     }
@@ -1179,7 +1181,7 @@ final class ABHSP_Platform {
             $html.='</div><p class="abhsp-detail-price">Preis auf Anfrage</p><p>Sie möchten mehr über dieses Fahrzeug erfahren? Senden Sie Ihre Anfrage direkt an den zuständigen Aufbauhersteller.</p><p><a class="abhsp-button" href="#fahrzeuganfrage">Preis und Verfügbarkeit anfragen →</a></p>';
         } else {
             $kind=get_post_meta($id,'_abhsp_news_kind',true); $date=get_post_meta($id,'_abhsp_event_date',true); $location=get_post_meta($id,'_abhsp_event_location',true);
-            if($kind||$date||$location)$html.='<div class="abhsp-detail-news">'.($kind?'<span>'.esc_html($kind).'</span>':'').($date?'<strong>'.esc_html(wp_date('d.m.Y',strtotime($date))).'</strong>':'').($location?'<span>'.esc_html($location).'</span>':'').'</div>';
+            if($kind||$date||$location)$html.='<div class="abhsp-detail-news">'.($kind?'<span>'.esc_html(abhsp_news_kinds()[$kind]??'Meldung').'</span>':'').($date?'<strong>'.esc_html(wp_date('d.m.Y',strtotime($date))).'</strong>':'').($location?'<span>'.esc_html($location).'</span>':'').'</div>';
         }
         $html.='</div>';
         if(get_post_type($id)==='abh_vehicle') $html.=$content.'<div id="fahrzeuganfrage">'.do_shortcode('[abh_fahrzeuganfrage vehicle_id="'.$id.'"]').'</div><a class="abhsp-mobile-contact" href="#fahrzeuganfrage">Preis und Verfügbarkeit anfragen →</a>';

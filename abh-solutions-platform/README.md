@@ -60,3 +60,11 @@ Central monthly offer under ABH Fahrzeuge → Angebot des Monats (administrators
 - Published, password-free, non-sold vehicles only. Exact facet values. Existing offer and portal unchanged.
 - NUTZI 0.6.0 continues linking to the finder; conversational matching is not changed in this platform update.
 - The finder queries published vehicles for faceting; benchmark with large inventories. WordPress integration and browser rendering require staging tests.
+
+## 0.7.0 – Aktuelles
+- `[abh_aktuelles mode="home" limit="3" link="/aktuelles/"]` kompakte Startseite ohne Filter.
+- `[abh_aktuelles mode="full" limit="12"]` Filter, Suche, Seitennavigation, progressive Aktualisierung.
+- `[abh_veranstaltungen limit="6"]` kommende Veranstaltungen.
+- Nachrichtenkategorien, Anheften, Sichtbarkeitszeitraum für ABH-Listen und NUTZI, Herstellerlogo aus Beitragsbild des Herstellers; Standard-Editor und zentrale Redaktion.
+- Lokaler NUTZI-Datenfeed über `abhsa_news_context`; Assist 0.6.0 nutzt diesen noch nicht.
+- Sichtbarkeitszeitraum ist kein Zugriffsschutz: direkte Links, WordPress-Archive und REST bleiben vom WordPress-Veröffentlichungsstatus abhängig. Cache beachten.
