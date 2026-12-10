@@ -208,3 +208,42 @@
     }
   });
 })();
+
+/* 07 | Progressive vehicle finder. Same-page GET keeps site access controls. */
+(function(){
+  'use strict';
+  function init(root,index){
+    var form=root.querySelector('[data-abh-filter]'), controller=null, sequence=0;
+    if(!form || !window.fetch || !window.AbortController || !window.DOMParser) return;
+    function formUrl(){
+      var url=new URL(form.action,location.href);
+      Array.from(url.searchParams.keys()).forEach(function(k){if(k.indexOf('abh_')===0)url.searchParams.delete(k);});
+      new FormData(form).forEach(function(v,k){if(v!=='')url.searchParams.set(k,v);else url.searchParams.delete(k);});
+      return url;
+    }
+    function load(url){
+      if(url.origin!==location.origin){location.href=url.href;return;}
+      if(controller)controller.abort();controller=new AbortController();var token=++sequence;
+      root.setAttribute('aria-busy','true');root.querySelector('.abhsp-finder-loading').hidden=false;
+      fetch(url.href,{credentials:'same-origin',signal:controller.signal,cache:'no-store'}).then(function(response){if(!response.ok)throw Error('HTTP');return response.text();}).then(function(html){
+        if(token!==sequence)return;
+        var doc=new DOMParser().parseFromString(html,'text/html'), next=doc.querySelectorAll('[data-abh-finder]')[index];
+        if(!next)throw Error('Finder not found');
+        var nextForm=next.querySelector('[data-abh-filter]');
+        Array.from(form.elements).forEach(function(el){
+          if(!el.name)return;var incoming=nextForm.elements.namedItem(el.name);if(!incoming)return;
+          if(el.tagName==='SELECT'){el.replaceChildren.apply(el,Array.from(incoming.options).map(function(opt){return document.importNode(opt,true);}));el.value=incoming.value;}
+          else if(el.type==='search')el.value=incoming.value;
+        });
+        root.querySelector('.abhsp-result-count').textContent=next.querySelector('.abhsp-result-count').textContent;
+        root.querySelector('[data-abh-results]').innerHTML=next.querySelector('[data-abh-results]').innerHTML;
+        if(document.querySelectorAll('[data-abh-finder]').length===1)try{history.replaceState(history.state,'',url.href);}catch(e){}
+      }).catch(function(err){if(err.name!=='AbortError'&&token===sequence)location.href=url.href;}).finally(function(){if(token===sequence){root.removeAttribute('aria-busy');root.querySelector('.abhsp-finder-loading').hidden=true;}});
+    }
+    form.addEventListener('submit',function(e){e.preventDefault();load(formUrl());});
+    form.addEventListener('change',function(e){if(e.target.tagName==='SELECT')load(formUrl());});
+    root.addEventListener('click',function(e){var a=e.target.closest('a[data-abh-reset],a[data-abh-page]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();load(new URL(a.href,location.href));});
+  }
+  function ready(){document.querySelectorAll('[data-abh-finder]').forEach(init);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
+})();

@@ -2,7 +2,7 @@
 
 WordPress plugin for the ABH Solutions vehicle finder, manufacturer news and partner portal.
 
-Current package version: **0.5.0**.
+Current package version: **0.6.0**.
 
 ## Current scope
 
@@ -52,3 +52,11 @@ Current package version: **0.5.0**.
 
 ## 0.5.0
 Central monthly offer under ABH Fahrzeuge → Angebot des Monats (administrators) or ABH Redaktion (reviewers). `[abh_monatsangebot]` renders the responsive banner; existing `[abh_angebot_des_monats]` remains a card view. Central configuration supersedes legacy checkboxes after first save. Dates use WordPress local time; cache must expire or be purged on changes. The last 50 saved configurations are listed. NUTZI context provided locally.
+
+## 0.6.0
+- `[abh_fahrzeugfinder mode="home" limit="3"]`: compact homepage, four dependent filters, featured ordering and full-view link. Optional `link="/fahrzeugloesungen/"` points to a page containing the full shortcode; otherwise full mode is available on the same page.
+- `[abh_fahrzeugfinder]`: full mode, seven filters including availability, keyword, ascending title sort, pagination (12 default). Optional `heading` and `intro` attributes.
+- Same-origin GET enhancement updates results, counts and filter options without page reload; regular GET navigation is retained as fallback. No new public endpoint.
+- Published, password-free, non-sold vehicles only. Exact facet values. Existing offer and portal unchanged.
+- NUTZI 0.6.0 continues linking to the finder; conversational matching is not changed in this platform update.
+- The finder queries published vehicles for faceting; benchmark with large inventories. WordPress integration and browser rendering require staging tests.
