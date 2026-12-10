@@ -371,7 +371,7 @@ final class ABHSP_Platform {
         echo '<div class="wrap"><h1>Herstellerprofil bearbeiten</h1>' . (isset($_GET['saved'])?'<div class="notice notice-success is-dismissible"><p>Herstellerprofil gespeichert.</p></div>':'') . '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="abhsp-editor-form">';
         wp_nonce_field('abhsp_manufacturer_editorial_'.$id);
         echo '<input type="hidden" name="action" value="abhsp_save_manufacturer"><input type="hidden" name="manufacturer" value="' . esc_attr((string)$id) . '"><table class="form-table"><tr><th><label for="name">Herstellername</label></th><td><input class="regular-text" id="name" name="name" value="' . esc_attr($post->post_title) . '" required></td></tr><tr><th><label for="email">Anfragen-E-Mail</label></th><td><input class="regular-text" type="email" id="email" name="email" value="' . esc_attr(get_post_meta($id,'_abhsp_email',true)) . '"><p class="description">Fahrzeuganfragen werden an diese Adresse zugestellt.</p></td></tr><tr><th><label for="description">Beschreibung</label></th><td><textarea class="large-text" rows="5" id="description" name="description">' . esc_textarea($post->post_content) . '</textarea></td></tr><tr><th><label for="specialties">Schwerpunkte</label></th><td><textarea class="large-text" rows="3" id="specialties" name="specialties">' . esc_textarea(get_post_meta($id,'_abhsp_specialties',true)) . '</textarea></td></tr></table>';
-        submit_button('Herstellerprofil speichern'); echo '</form><p><a href="' . esc_url(admin_url('admin.php?page=abhsp-dashboard&view=partners')) . '">← Zurück zu Hersteller & Nutzer</a></p></div>';
+        abhsp_maker_fields($id); submit_button('Herstellerprofil speichern'); echo '</form><p><a href="' . esc_url(admin_url('admin.php?page=abhsp-dashboard&view=partners')) . '">← Zurück zu Hersteller & Nutzer</a></p></div>';
     }
 
     public function save_manufacturer_editorial() {
@@ -380,6 +380,7 @@ final class ABHSP_Platform {
         wp_update_post(array('ID'=>$id,'post_title'=>sanitize_text_field(wp_unslash($_POST['name']??'')),'post_content'=>wp_kses_post(wp_unslash($_POST['description']??''))));
         update_post_meta($id,'_abhsp_email',sanitize_email(wp_unslash($_POST['email']??'')));
         update_post_meta($id,'_abhsp_specialties',sanitize_textarea_field(wp_unslash($_POST['specialties']??'')));
+        abhsp_maker_save($id);
         $log=get_post_meta($id,'_abhsp_editorial_log',true); $log=is_array($log)?$log:array(); $log[]=array('user_id'=>get_current_user_id(),'date'=>current_time('mysql')); update_post_meta($id,'_abhsp_editorial_log',array_slice($log,-30));
         wp_safe_redirect(add_query_arg(array('page'=>'abhsp-edit-manufacturer','manufacturer'=>$id,'saved'=>'1'),admin_url('admin.php'))); exit;
     }
@@ -1122,6 +1123,12 @@ final class ABHSP_Platform {
         return $html;
     }
 
+    public static function public_manufacturer_vehicles($id) {
+        if (!self::$instance || !abhsp_maker_public(get_post($id))) return '';
+        $posts=get_posts(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'numberposts'=>3,'meta_query'=>array('relation'=>'AND',array('key'=>'_abhsp_manufacturer_id','value'=>absint($id)),array('relation'=>'OR',array('key'=>'_abhsp_availability','compare'=>'NOT EXISTS'),array('key'=>'_abhsp_availability','value'=>'sold','compare'=>'!=')))));
+        if (!$posts) return '';
+        $h='<h3>Fahrzeuglösungen des Herstellers</h3><div class="abhsp-card-grid">';foreach($posts as $p)$h.=self::$instance->vehicle_card($p->ID);return $h.'</div>';
+    }
     private function vehicle_card($id) {
         $manufacturer_id = absint(get_post_meta($id, '_abhsp_manufacturer_id', true));
         $status = get_post_meta($id, '_abhsp_availability', true) ?: 'available';

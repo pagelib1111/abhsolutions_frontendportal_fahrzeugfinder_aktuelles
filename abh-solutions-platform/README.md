@@ -2,7 +2,7 @@
 
 WordPress plugin for the ABH Solutions vehicle finder, manufacturer news and partner portal.
 
-Current package version: **0.6.0**.
+Current package version: **0.8.0**.
 
 ## Current scope
 
@@ -68,3 +68,14 @@ Central monthly offer under ABH Fahrzeuge → Angebot des Monats (administrators
 - Nachrichtenkategorien, Anheften, Sichtbarkeitszeitraum für ABH-Listen und NUTZI, Herstellerlogo aus Beitragsbild des Herstellers; Standard-Editor und zentrale Redaktion.
 - Lokaler NUTZI-Datenfeed über `abhsa_news_context`; Assist 0.6.0 nutzt diesen noch nicht.
 - Sichtbarkeitszeitraum ist kein Zugriffsschutz: direkte Links, WordPress-Archive und REST bleiben vom WordPress-Veröffentlichungsstatus abhängig. Cache beachten.
+
+## 0.8.0 – Hersteller & Redaktion
+
+- `[abh_aufbauhersteller mode="home" limit="6" link="/aufbauhersteller/"]` shows explicitly published and home-enabled manufacturers.
+- Create a WordPress page at `/aufbauhersteller/` with `[abh_aufbauhersteller mode="full"]`. Profile links use the `abh_hersteller` query parameter on this page, not public manufacturer post types. Use the same `link` attribute in both shortcodes if the page slug differs.
+- Manufacturer public fields and permissions are opt-in. Existing private descriptions, specialties, and inquiry email are not copied to the public profile. Logos and company photos have independent media fields. Optional vehicle/news sections use existing relations. Contact uses a separately approved public HTTP(S) URL.
+- Manufacturer search and skills filter use regular GET requests. Manufacturer context is available via `abhsa_manufacturer_context`; Assist must consume it in a later update.
+- News fields, category checkboxes and image picker are directly below the classic editor; date/location shown for events and trade fairs. Positive Assist toggle preserves existing negative metadata semantics. Existing news and manufacturer data are retained.
+- Compact vehicle and news cards. Existing shortcodes and protected partner portal retained.
+- Installation: update in place; clear cache; configure public fields and explicit release flags; create the directory page before testing links. Existing manufacturers are not automatically published to the public directory.
+- Full browser/WordPress integration tests remain required; media selection requires WordPress media capabilities.
