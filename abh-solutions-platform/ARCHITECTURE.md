@@ -33,3 +33,6 @@
 
 ## Open implementation decisions
 Hosting capacity, model/provider and budget, final source list and licensing, exact contract tiers, PDF engine, data protection and retention policy, load benchmarks and indexing strategy. Current finder retains inherited full-stock PHP faceting for compatibility; validate at scale before production expansion.
+
+### 0.9.2 – Öffentliche Präsentationsschicht
+Die Fahrzeug- und Herstellerdetailseiten sind in `includes/detail-pages.php`, `templates/`, `assets/detail-pages.*` und `includes/vehicle-pdf.php` gekapselt. Nur `_abhsp_detail_gallery` ist als zusätzliches persistentes Fahrzeug-Metafeld notwendig. Alle bisherigen Daten bleiben an ihren vorhandenen Schlüsseln. Der PDF-Export nutzt dieselbe gruppierte öffentliche Datenansicht wie das HTML. Die Schnittstellen `abhsp_vehicle_detail_extensions` und `abhsp_manufacturer_detail_extensions` erlauben späteren Modulen, zusätzliche öffentliche Inhalte zu ergänzen. Unfreigegebene Hersteller und geschützte Fahrzeuge werden nicht über den PDF- oder Empfehlungsweg veröffentlicht. Keine Speicherung eines Kundenprojekts; PDF-Erzeugung im Arbeitsspeicher.
