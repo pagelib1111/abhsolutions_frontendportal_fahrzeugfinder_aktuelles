@@ -59,7 +59,7 @@
     var data={};
     form.querySelectorAll('input[name],textarea[name],select[name]').forEach(function(field){
       if(field.type==='file'||field.type==='hidden'||field.name.indexOf('nonce')!==-1||field.name==='privacy'||field.name==='abhsp_portal_submit') return;
-      data[field.name]=field.type==='checkbox'?field.checked:field.value;
+      data[field.name]=field.multiple?Array.from(field.selectedOptions).map(function(o){return o.value;}):field.type==='checkbox'?field.checked:field.value;
     });
     return data;
   }
@@ -83,9 +83,10 @@
   }
   function applyDraft(form,fields){
     Object.keys(fields||{}).forEach(function(name){
-      var field=form.querySelector('[name="'+name+'"]');
+      var field=form.querySelector('select[multiple][name="'+name+'"]')||form.querySelector('[name="'+name+'"]');
       if(!field||field.type==='file') return;
-      if(field.type==='checkbox') field.checked=!!fields[name];
+      if(field.multiple){Array.from(field.options).forEach(function(o){o.selected=Array.isArray(fields[name])&&fields[name].includes(o.value);});}
+      else if(field.type==='checkbox') field.checked=!!fields[name];
       else field.value=fields[name]||'';
     });
     var selector=form.querySelector('#abhsp_content_type');
@@ -173,6 +174,7 @@
         try{
           var values=JSON.parse(prefill);
           Object.keys(values).forEach(function(key){
+            if(key.indexOf('abhx_')===0)return;
             if(key==='content_type'){
               var selector=form.querySelector('#abhsp_content_type');
               if(selector) selector.value=values[key];
@@ -233,7 +235,7 @@
         Array.from(form.elements).forEach(function(el){
           if(!el.name)return;var incoming=nextForm.elements.namedItem(el.name);if(!incoming)return;
           if(el.tagName==='SELECT'){el.replaceChildren.apply(el,Array.from(incoming.options).map(function(opt){return document.importNode(opt,true);}));el.value=incoming.value;}
-          else if(el.type==='search')el.value=incoming.value;
+          else if(el.type==='search'||el.type==='number')el.value=incoming.value;
         });
         root.querySelector('.abhsp-result-count').textContent=next.querySelector('.abhsp-result-count').textContent;
         root.querySelector('[data-abh-results]').innerHTML=next.querySelector('[data-abh-results]').innerHTML;
