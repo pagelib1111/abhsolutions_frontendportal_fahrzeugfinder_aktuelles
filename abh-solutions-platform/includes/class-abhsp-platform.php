@@ -1080,11 +1080,16 @@ final class ABHSP_Platform {
         if (!$home) {
             echo '<div class="abhsp-filter-search"><label><span>Stichwort</span><input type="search" name="abh_q" value="'.esc_attr($keyword).'" placeholder="z. B. MAN TGE, Kühlfahrzeug"></label><label><span>Sortierung</span><select name="abh_sort"><option value="newest" '.selected($sort,'newest',false).'>Neueste zuerst</option><option value="title" '.selected($sort,'title',false).'>Alphabetisch</option><option value="featured" '.selected($sort,'featured',false).'>Empfohlene zuerst</option></select></label></div>';
         }
-        echo '<div class="abhsp-filter-grid">';
-        foreach ($labels as $key=>$label) {
+        $legacy_config=abhsp_attr_legacy_config();$main_labels=$more_labels=array();
+        foreach($labels as $key=>$label){if(!empty($legacy_config[$key]['home']))$main_labels[$key]=$label;else $more_labels[$key]=$label;}
+        list($main_extra,$more_extra)=abhsp_advanced_split($extra_filters,$query->posts);
+        $advanced_count=0;foreach($more_labels as $key=>$label)if($filters[$key]!=='')$advanced_count++;
+        foreach($more_extra as $key=>$f)if(abhsp_attr_finder_params(array($key=>$f)))$advanced_count++;
+        $render_legacy=function($visible_labels)use($filters,$options,$status_labels){
+        foreach ($visible_labels as $key=>$label) {
             $current=$filters[$key]; $choices=$options[$key];
             if ($current!=='' && !isset($choices[$current])) {
-                $fallback=$key==='availability' ? ($status_labels[$current] ?? $current) : ($key==='manufacturer_id' ? (get_the_title(absint($current)) ?: $current) : $current);
+                $fallback=$key==='availability' ? ($status_labels[$current] ?? $current) : ($key==='manufacturer_id' ? ('Ausgewählter Hersteller') : $current);
                 $choices[$current]=$fallback;
             }
             asort($choices,SORT_NATURAL|SORT_FLAG_CASE);
@@ -1092,8 +1097,11 @@ final class ABHSP_Platform {
             foreach ($choices as $value=>$name) echo '<option value="'.esc_attr($value).'" '.selected($current,(string)$value,false).'>'.esc_html($name).'</option>';
             echo '</select></label>';
         }
-        echo abhsp_attr_finder_html($extra_filters,$query->posts);
-        echo '</div><div class="abhsp-filter-actions"><button class="abhsp-button" type="submit">Passende Fahrzeuge finden <span aria-hidden="true">→</span></button><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div></form>';
+        };
+        echo '<div class="abhsp-filter-grid abhsp-main-filters">';$render_legacy($main_labels);echo abhsp_attr_finder_html($main_extra,$query->posts);echo '</div>';
+        if($more_labels||$more_extra){echo '<details class="abhsp-advanced-filters"'.($advanced_count?' open':'').'><summary>Weitere Filter <span data-abh-advanced-count>'.($advanced_count?'('.esc_html($advanced_count).' aktiv)':'').'</span></summary><div class="abhsp-filter-grid">';$render_legacy($more_labels);echo abhsp_attr_finder_html($more_extra,$query->posts);echo '</div></details>';}
+        echo abhsp_advanced_chips($params,$labels,$options,$extra_filters,$base);
+        echo '<div class="abhsp-filter-actions"><button class="abhsp-button" type="submit">Passende Fahrzeuge finden <span aria-hidden="true">→</span></button><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div></form>';
         echo '<div class="abhsp-finder-resultbar"><span class="abhsp-result-count" role="status" aria-live="polite">'.esc_html($total===1?'1 Fahrzeuglösung':$total.' Fahrzeuglösungen').($total>count($shown)?' · '.esc_html((string)count($shown)).' angezeigt':'').'</span><span class="abhsp-finder-loading" hidden role="status">Fahrzeuge werden geladen …</span></div>';
         echo '<div data-abh-results><div class="abhsp-card-grid">';
         foreach ($shown as $post) echo $this->vehicle_card($post->ID);
