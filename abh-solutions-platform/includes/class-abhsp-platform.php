@@ -1017,7 +1017,11 @@ final class ABHSP_Platform {
         $home = $atts['mode'] === 'home' && $this->finder_param('abh_view') !== 'full';
         $limit = $home ? min(6, max(1, absint($atts['limit'] ?: 3))) : min(48, max(1, absint($atts['limit'] ?: 12)));
         $page = $home ? 1 : max(1, absint($this->finder_param('abh_page','1')));
+        $archive=abhsp_finder_archive_mode();
+        $layout=$archive?abhsp_finder_layout($this->finder_param('abh_layout')):'grid';
         $labels=abhsp_attr_legacy_labels($home);
+        // Explicit manufacturer links remain functional even when the editor hides the filter.
+        if($archive && $this->finder_param('abh_manufacturer_id')!=='' && !isset($labels['manufacturer_id'])) $labels['manufacturer_id']='Aufbauhersteller';
         $extra_filters=abhsp_attr_finder_filters($home,wp_unslash($_GET));
         $status_labels = array('available'=>'Sofort verfügbar','on_request'=>'Auf Anfrage','preparing'=>'In Vorbereitung','reserved'=>'Reserviert');
         $filters = array();
@@ -1043,7 +1047,7 @@ final class ABHSP_Platform {
                 $option_label=$key==='availability' ? ($status_labels[$value] ?? $value) : $value;
                 if ($key==='manufacturer_id') {
                     $manufacturer=get_post(absint($value));
-                    if (!$manufacturer || $manufacturer->post_type!=='abh_manufacturer' || $manufacturer->post_status!=='publish') continue;
+                    if (!$manufacturer || $manufacturer->post_type!=='abh_manufacturer' || $manufacturer->post_status!=='publish' || $manufacturer->post_password) continue;
                     $option_label=$manufacturer->post_title;
                 }
                 $options[$key][$value]=$option_label;
@@ -1058,25 +1062,29 @@ final class ABHSP_Platform {
         });
         $total=count($matches); $pages=max(1,(int)ceil($total/$limit)); $page=min($page,$pages);
         $shown=array_slice($matches,($page-1)*$limit,$limit);
-        $base=get_permalink(get_queried_object_id()) ?: home_url('/');
+        $base=$archive?abhsp_finder_archive_url():(get_permalink(get_queried_object_id()) ?: home_url('/'));
         if (is_front_page()) $base=home_url('/');
         $view=(!$home && $atts['mode']==='home') ? array('abh_view'=>'full') : array();
         $params=array_merge($view,abhsp_attr_finder_params($extra_filters));
         foreach ($filters as $key=>$value) if ($value!=='') $params['abh_'.$key]=$value;
         if (!$home && $keyword!=='') $params['abh_q']=$keyword;
         if (!$home && $sort!=='newest') $params['abh_sort']=$sort;
+        if ($archive && $layout==='list') $params['abh_layout']='list';
         $full_url=$atts['link'] ? esc_url_raw($atts['link'],array('http','https')) : '';
-        if (!$full_url) $full_url=add_query_arg('abh_view','full',$base);
+        if (!$full_url) $full_url=abhsp_finder_archive_url();
         $full_url=add_query_arg($params,$full_url);
         $heading=$atts['heading'] ?: ($home ? 'Finden Sie Ihre passende Fahrzeuglösung.' : 'Fahrzeugfinder');
         $intro=$atts['intro'] ?: 'Für jede Anforderung die passende Lösung. Entdecken Sie die Vielfalt unserer Aufbauhersteller.';
-        $reset=add_query_arg($view,$base);
+        $reset=add_query_arg(array_merge($view,$archive&&$layout==='list'?array('abh_layout'=>'list'):array()),$base);
         $base_parts=wp_parse_url($base); $base_args=array();
         if (!empty($base_parts['query'])) parse_str($base_parts['query'],$base_args);
         ob_start();
-        echo '<section class="abhsp-shell abhsp-finder abhsp-finder-v6'.($home?' abhsp-finder-home':'').'" data-abh-finder><div class="abhsp-finder-heading"><div><span class="abhsp-finder-line" aria-hidden="true"></span><h2>'.esc_html($heading).'</h2><p>'.esc_html($intro).'</p></div></div>';
+        echo '<section class="abhsp-shell abhsp-finder abhsp-finder-v6'.($home?' abhsp-finder-home':'').($archive?' abhsp-finder-archive':'').'" data-abh-finder>';
+        if($archive) echo abhsp_finder_archive_header($filters['manufacturer_id']??'');
+        else echo '<div class="abhsp-finder-heading"><div><span class="abhsp-finder-line" aria-hidden="true"></span><h2>'.esc_html($heading).'</h2><p>'.esc_html($intro).'</p></div></div>';
         echo '<form class="abhsp-filter" method="get" action="'.esc_url($base).'" data-abh-filter>';
         foreach (array_merge($base_args,$view) as $key=>$value) if (is_scalar($value)) echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
+        if($archive && $layout==='list') echo '<input type="hidden" name="abh_layout" value="list">';
         if (!$home) {
             echo '<div class="abhsp-filter-search"><label><span>Stichwort</span><input type="search" name="abh_q" value="'.esc_attr($keyword).'" placeholder="z. B. MAN TGE, Kühlfahrzeug"></label><label><span>Sortierung</span><select name="abh_sort"><option value="newest" '.selected($sort,'newest',false).'>Neueste zuerst</option><option value="title" '.selected($sort,'title',false).'>Alphabetisch</option><option value="featured" '.selected($sort,'featured',false).'>Empfohlene zuerst</option></select></label></div>';
         }
@@ -1090,6 +1098,7 @@ final class ABHSP_Platform {
             $current=$filters[$key]; $choices=$options[$key];
             if ($current!=='' && !isset($choices[$current])) {
                 $fallback=$key==='availability' ? ($status_labels[$current] ?? $current) : ($key==='manufacturer_id' ? ('Ausgewählter Hersteller') : $current);
+                if($key==='manufacturer_id' && abhsp_maker_public($maker=get_post(absint($current))))$fallback=$maker->post_title;
                 $choices[$current]=$fallback;
             }
             asort($choices,SORT_NATURAL|SORT_FLAG_CASE);
@@ -1100,10 +1109,13 @@ final class ABHSP_Platform {
         };
         echo '<div class="abhsp-filter-grid abhsp-main-filters">';$render_legacy($main_labels);echo abhsp_attr_finder_html($main_extra,$query->posts);echo '</div>';
         if($more_labels||$more_extra){echo '<details class="abhsp-advanced-filters"'.($advanced_count?' open':'').'><summary>Weitere Filter <span data-abh-advanced-count>'.($advanced_count?'('.esc_html($advanced_count).' aktiv)':'').'</span></summary><div class="abhsp-filter-grid">';$render_legacy($more_labels);echo abhsp_attr_finder_html($more_extra,$query->posts);echo '</div></details>';}
+        if(!empty($filters['manufacturer_id']) && !isset($options['manufacturer_id'][$filters['manufacturer_id']])){ $maker=get_post(absint($filters['manufacturer_id'])); if(abhsp_maker_public($maker))$options['manufacturer_id'][$filters['manufacturer_id']]=$maker->post_title; }
         echo abhsp_advanced_chips($params,$labels,$options,$extra_filters,$base);
         echo '<div class="abhsp-filter-actions"><button class="abhsp-button" type="submit">Passende Fahrzeuge finden <span aria-hidden="true">→</span></button><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div></form>';
         echo '<div class="abhsp-finder-resultbar"><span class="abhsp-result-count" role="status" aria-live="polite">'.esc_html($total===1?'1 Fahrzeuglösung':$total.' Fahrzeuglösungen').($total>count($shown)?' · '.esc_html((string)count($shown)).' angezeigt':'').'</span><span class="abhsp-finder-loading" hidden role="status">Fahrzeuge werden geladen …</span></div>';
-        echo '<div data-abh-results><div class="abhsp-card-grid">';
+        echo '<div data-abh-results>';
+        if($archive)echo abhsp_finder_archive_layout_links($layout,array_merge($params,$page>1?array('abh_page'=>$page):array()),$base);
+        echo '<div class="abhsp-card-grid'.($archive&&$layout==='list'?' abhsp-archive-list':'').'">';
         foreach ($shown as $post) echo $this->vehicle_card($post->ID);
         if (!$shown) echo '<div class="abhsp-empty"><h3>Keine passenden Fahrzeuge gefunden</h3><p>Ändern Sie einen Filter oder setzen Sie die Suche zurück.</p><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div>';
         echo '</div>';

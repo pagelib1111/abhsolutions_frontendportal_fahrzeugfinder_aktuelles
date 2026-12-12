@@ -232,6 +232,8 @@
         var doc=new DOMParser().parseFromString(html,'text/html'), next=doc.querySelectorAll('[data-abh-finder]')[index];
         if(!next)throw Error('Finder not found');
         var nextForm=next.querySelector('[data-abh-filter]');
+        var heading=root.querySelector('[data-abh-archive-heading]'), nextHeading=next.querySelector('[data-abh-archive-heading]');
+        if(heading&&nextHeading)heading.innerHTML=nextHeading.innerHTML;
         var wasOpen=!!form.querySelector('.abhsp-advanced-filters[open]');
         var focused=document.activeElement, focusName=form.contains(focused)?focused.name:null;
         form.innerHTML=nextForm.innerHTML;
@@ -244,7 +246,7 @@
     }
     form.addEventListener('submit',function(e){e.preventDefault();load(formUrl());});
     form.addEventListener('change',function(e){if(e.target.tagName==='SELECT')load(formUrl());});
-    root.addEventListener('click',function(e){var a=e.target.closest('a[data-abh-reset],a[data-abh-page],a[data-abh-chip]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();load(new URL(a.href,location.href));});
+    root.addEventListener('click',function(e){var a=e.target.closest('a[data-abh-reset],a[data-abh-page],a[data-abh-chip],a[data-abh-layout]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();load(new URL(a.href,location.href));});
   }
   function ready(){document.querySelectorAll('[data-abh-finder]').forEach(init);}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();

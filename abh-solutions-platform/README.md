@@ -121,3 +121,9 @@ Kompakte Herstellersuche, Ergebnisanzahl, Profilkarten mit Standort und Kompeten
 - Optional quantity, requested delivery date and contact preference validated server-side and included in the existing email. No new inquiry persistence.
 - `abhsp_vehicle_system_products_html` and `abhsp_vehicle_saleswizard_html` filters accept HTML and vehicle ID; empty by default, wizard slot only for available public vehicles. Extensions must enforce their own publication/partner permissions.
 - Existing PDF, gallery, NUTZI and manufacturer routes retained. Full WordPress/Flatsome and mail delivery acceptance remains required.
+
+### 0.9.5 – Vehicle Finder Experience
+- Eigenständiges Archivtemplate für `abh_vehicle` (`/fahrzeugfinder/`), ohne zusätzliche WordPress-Seite oder Blog-Sidebar.
+- Herstellerfilter `abh_manufacturer_id` bleibt bei Suche, Sortierung, Ansichtswechsel und Seitennavigation erhalten. Öffentliche Herstellerprofile liefern Titel und Logo; kein Zugriff auf interne Kontaktdaten.
+- Raster-/Listenansicht, Einstiegsbanner, Ergebnisanzahl und bestehende dynamische Filter. Startseitenlink führt standardmäßig zum Archiv.
+- Keine Datenmigration. Bestehende Attribute, Angebote und Detailseiten bleiben unverändert. 27 isolierte Tests mit WordPress-Stubs in `tests/finder-archive-smoke.php` (Repository); Live-Integration mit Flatsome separat prüfen.
