@@ -66,7 +66,8 @@ function abhsp_detail_maker_card($id){
     return $h.'<a class="abhsp-d-link" href="'.esc_url(abhsp_maker_url($p->ID)).'">Herstellerprofil entdecken →</a></div></aside>';
 }
 /** Quick overview of meaningful populated fields, not fabricated specifications. */
-function abhsp_detail_quick_facts($groups){
+function abhsp_detail_quick_facts($groups,$id=0){
+    if($id)return abhsp_sales_highlights_html($id);
     $flat=array();foreach($groups as $rows)foreach($rows as $label=>$value)$flat[$label]=$value;
     $priority=array('Zulässiges Gesamtgewicht','Antriebsart','Nutzlast','Radstand','Anzahl Sitzplätze','Lieferzeit','Fahrzeugzustand','Ladevolumen','Fahrzeughöhe','Laderaumlänge');
     $quick=array();foreach($priority as $label)if(isset($flat[$label]))$quick[$label]=$flat[$label];
@@ -85,7 +86,7 @@ function abhsp_detail_vehicle($p){
     $id=$p->ID;$public=abhsp_detail_public_vehicle($p);list($status,$status_label)=abhsp_detail_status($id);$mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));$maker=get_post($mid);$maker_public=abhsp_maker_public($maker);$groups=abhsp_detail_facts($id);
     $summary=get_post_meta($id,'_abhsp_summary',true)?:$p->post_excerpt;
     $finder=home_url('/fahrzeugfinder/');$title=get_the_title($id);$can_inquire=$public&&$status!=='sold';
-    $h='<div class="abhsp-shell abhsp-d-shell"><nav class="abhsp-d-breadcrumb" aria-label="Brotkrumennavigation"><a href="'.esc_url(home_url('/')).'">Startseite</a> <span>›</span> <a href="'.esc_url($finder).'">Fahrzeugfinder</a> <span>›</span> <span aria-current="page">Fahrzeugdetails</span></nav>';
+    $h='<div class="abhsp-shell abhsp-d-shell abhsp-sales-detail"><nav class="abhsp-d-breadcrumb" aria-label="Brotkrumennavigation"><a href="'.esc_url(home_url('/')).'">Startseite</a> <span>›</span> <a href="'.esc_url($finder).'">Fahrzeugfinder</a> <span>›</span> <span aria-current="page">Fahrzeugdetails</span></nav>';
     $h.='<header class="abhsp-d-heading"><div><span class="abhsp-d-kicker">'.esc_html($maker_public?$maker->post_title:'ABH Fahrzeuglösungen').'</span><h1>'.esc_html($title).'</h1>'.($summary?'<p>'.esc_html($summary).'</p>':'').'</div><div class="abhsp-d-badges"><span class="abhsp-d-status abhsp-d-status-'.esc_attr($status).'">'.esc_html($status_label).'</span>'.(abhsp_offer_is_active($id)?'<span class="abhsp-d-badge">Angebot des Monats</span>':'').'</div></header>';
     $h.='<div class="abhsp-d-hero">'.abhsp_detail_gallery($id).'<aside class="abhsp-d-offer"><span class="abhsp-d-kicker">Fahrzeugangebot</span><h2>Preis auf Anfrage</h2><p>Individuelle Konditionen direkt beim zuständigen Ansprechpartner.</p><dl>';
     foreach(array('base_vehicle'=>'Basisfahrzeug','body_type'=>'Aufbauart','application'=>'Einsatzbereich','location'=>'Standort') as $k=>$label){$v=get_post_meta($id,'_abhsp_'.$k,true);if($v!=='')$h.='<div><dt>'.esc_html($label).'</dt><dd>'.esc_html($v).'</dd></div>';}
@@ -94,12 +95,14 @@ function abhsp_detail_vehicle($p){
     else $h.='<p class="abhsp-d-unavailable">'.($status==='sold'?'Dieses Fahrzeug wurde verkauft.':'Nur öffentliche Angebote können angefragt werden.').'</p><a class="abhsp-button abhsp-d-full" href="'.esc_url($finder).'">Weitere Fahrzeuge entdecken →</a>';
     if($public)$h.='<a class="abhsp-d-outline abhsp-d-full" href="'.esc_url(add_query_arg('abh_fahrzeug_pdf','1',get_permalink($id))).'">Fahrzeugdatenblatt als PDF ↓</a>';
     $h.='<small>Aktualisiert am '.esc_html(get_the_modified_date('d.m.Y',$id)).'</small></aside></div>';
-    $h.=abhsp_detail_quick_facts($groups);
-    $h.='<nav class="abhsp-d-jump" aria-label="Fahrzeuginformationen">';if(trim($p->post_content)!=='')$h.='<a href="#abh-beschreibung">Beschreibung</a>';if($groups)$h.='<a href="#abh-technische-daten">Technik & Ausstattung</a>';if($maker_public)$h.='<a href="#abh-herstellerprofil">Aufbauhersteller</a>';if($can_inquire)$h.='<a href="#fahrzeuganfrage">Anfrage</a>';$h.='</nav>';
+    $h.=abhsp_detail_quick_facts($groups,$id);
+    $h.=abhsp_sales_navigation($p,$groups,$maker_public,$can_inquire);
     if(trim($p->post_content)!=='')$h.='<section id="abh-beschreibung" class="abhsp-d-section abhsp-d-description"><span class="abhsp-d-kicker">Fahrzeuglösung</span><h2>Über dieses Fahrzeug</h2><div class="abhsp-d-copy">'.apply_filters('the_content',$p->post_content).'</div></section>';
-    $h.=abhsp_detail_data_html($groups);
+    $h.=abhsp_sales_data_html($groups);
     $h.='<aside class="abhsp-d-assist"><div><span class="abhsp-d-kicker">ABH SOLUTION ASSIST</span><h2>Passt dieses Fahrzeug zu Ihrem Kunden?</h2><p>Stellen Sie NUTZI Ihre Frage zu dieser Fahrzeuglösung.</p></div><a class="abhsp-button" data-abh-nutzi="'.esc_attr('Was sollte ich bei der Beratung zu '.$title.' beachten?').'" href="'.esc_url(home_url('/')).'">NUTZI fragen →</a></aside>';
-    if($maker_public)$h.='<section id="abh-herstellerprofil">'.abhsp_detail_maker_card($mid).'</section>';
+    if($maker_public)$h.='<section id="abh-herstellerprofil" class="abhsp-d-section">'.abhsp_sales_maker_card($mid).'</section>';
+    if($public)$h.=apply_filters('abhsp_vehicle_system_products_html','',$id);
+    if($public&&$status==='available')$h.=apply_filters('abhsp_vehicle_saleswizard_html','',$id);
     if($can_inquire)$h.='<section id="fahrzeuganfrage" class="abhsp-d-section abhsp-d-inquiry"><span class="abhsp-d-kicker">Direkter Kontakt</span>'.do_shortcode('[abh_fahrzeuganfrage vehicle_id="'.$id.'"]').'</section><a class="abhsp-mobile-contact" href="#fahrzeuganfrage">Fahrzeug anfragen →</a>';
     if($public)$h.=ABHSP_Platform::related_vehicle_cards($id);
     // Future modules may contribute explicitly public, relevant content here.

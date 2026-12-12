@@ -114,3 +114,10 @@ Central monthly offer under ABH Fahrzeuge → Angebot des Monats (administrators
 
 ## 0.9.3 – Herstellerdarstellung
 Kompakte Herstellersuche, Ergebnisanzahl, Profilkarten mit Standort und Kompetenzen; leere Unternehmensportraits werden ausgeblendet. Keine Datenmigration.
+
+## 0.9.4 – Vehicle Sales Experience
+- Attribute & Filter → Anzeige → Fahrzeugdetailseite: select public highlight attributes and optional sticky navigation. Up to six populated values; no change to stored vehicle data.
+- Vehicle-only responsive highlight cards, separate technical and equipment sections, improved maker card and inquiry fields.
+- Optional quantity, requested delivery date and contact preference validated server-side and included in the existing email. No new inquiry persistence.
+- `abhsp_vehicle_system_products_html` and `abhsp_vehicle_saleswizard_html` filters accept HTML and vehicle ID; empty by default, wizard slot only for available public vehicles. Extensions must enforce their own publication/partner permissions.
+- Existing PDF, gallery, NUTZI and manufacturer routes retained. Full WordPress/Flatsome and mail delivery acceptance remains required.
