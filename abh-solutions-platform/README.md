@@ -111,3 +111,6 @@ Central monthly offer under ABH Fahrzeuge → Angebot des Monats (administrators
 - Erweiterungspunkte `abhsp_vehicle_detail_extensions` und `abhsp_manufacturer_detail_extensions`: Ausgabe zusätzlicher öffentlicher Inhalte, z.B. spätere Systemprodukte/Wizard-Einstieg. Die Module selbst sind noch nicht implementiert.
 - Keine neue Pflichtmigration. Bestehende Attribute, Filter, Fahrzeug-IDs, Permalinks, Herstellerprofile, Monatsangebote, Nachrichten und Portalfunktionen bleiben erhalten. Preisregel unverändert: Preis auf Anfrage.
 - Abnahme: `php tests/detail-pages-smoke.php` im Repository (isolierte WP-Stubs), PHP/JS-Syntax, PDF-Parser, Browser-Testdaten Desktop/Mobil. Live-Flatsome-Integration, Mailzustellung, Cache/CDN-Regeln und die installierte Assist-Version müssen separat geprüft werden. Cache für Hersteller-Query-Parameter und PDF/Anfrage-URLs korrekt konfigurieren.
+
+## 0.9.3 – Herstellerdarstellung
+Kompakte Herstellersuche, Ergebnisanzahl, Profilkarten mit Standort und Kompetenzen; leere Unternehmensportraits werden ausgeblendet. Keine Datenmigration.
