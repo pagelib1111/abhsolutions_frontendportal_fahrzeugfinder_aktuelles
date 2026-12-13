@@ -1277,15 +1277,18 @@ final class ABHSP_Platform {
         $to = sanitize_email(get_post_meta($manufacturer_id, '_abhsp_email', true));
         if (!$to) $to = sanitize_email(get_option('abhsp_moderation_email', get_option('admin_email')));
         $subject = 'Fahrzeuganfrage: ' . get_the_title($id);
-        $body = '<div style="font-family:Arial,sans-serif;color:#14233f;max-width:680px"><div style="background:#005eab;padding:18px 24px;color:#fff;font-size:18px;font-weight:bold">ABH SOLUTIONS · FAHRZEUGANFRAGE</div><div style="padding:24px;border:1px solid #e3e9f0"><h2 style="margin-top:0">Anfrage zu ' . esc_html(get_the_title($id)) . '</h2><p><strong>Preis:</strong> auf Anfrage<br><strong>Hersteller:</strong> ' . esc_html(get_the_title($manufacturer_id)) . '<br><strong>Name:</strong> ' . esc_html($name) . '<br><strong>E-Mail:</strong> ' . esc_html($email) . '<br><strong>Unternehmen / Autohaus:</strong> ' . esc_html($company ?: 'Nicht angegeben') . '<br><strong>Telefon:</strong> ' . esc_html($phone ?: 'Nicht angegeben') . abhsp_sales_inquiry_mail($extra) . '</p><p><strong>Nachricht</strong><br>' . nl2br(esc_html($message_text)) . '</p><p><a href="' . esc_url(get_permalink($id)) . '">Fahrzeug ansehen</a></p></div></div>';
+        $mail_data=array('id'=>$id,'vehicle'=>get_the_title($id),'manufacturer'=>get_the_title($manufacturer_id),'name'=>$name,'email'=>$email,'company'=>$company,'phone'=>$phone,'message'=>$message_text,'extra'=>$extra,'url'=>get_permalink($id));
+        $body=abhsp_inquiry_mail_body($mail_data);
         $headers = array('Reply-To: ' . $name . ' <' . $email . '>');
         $cc = sanitize_email(get_option('abhsp_inquiry_cc', ''));
         if ($cc) $headers[] = 'Cc: ' . $cc;
         $rate='abhsp_inq_'.substr(hash_hmac('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown'),wp_salt('nonce')),0,32);
         if((int)get_transient($rate)>=8)return $this->inquiry_fail('Zu viele Anfragen. Bitte versuchen Sie es später erneut.');
         set_transient($rate,(int)get_transient($rate)+1,10*MINUTE_IN_SECONDS);
-        $sent=$this->send_html_mail($to, $subject, $body, $headers);
+        $sent=abhsp_inquiry_send_branded($to,$subject,$body,$headers);
         if(!$sent)return $this->inquiry_fail('Die Anfrage konnte nicht versendet werden. Bitte versuchen Sie es erneut.');
+        // A failed courtesy receipt must never cause the manufacturer inquiry to be resent.
+        abhsp_inquiry_send_branded($email,'Ihre Fahrzeuganfrage bei ABH Solutions – '.get_the_title($id),abhsp_inquiry_mail_body($mail_data,true));
         wp_safe_redirect(add_query_arg(array('abhsp_inquiry'=>'sent','abhsp_receipt'=>abhsp_inquiry_receipt($id)),get_permalink($id)) . '#fahrzeuganfrage',303);
         exit;
     }
