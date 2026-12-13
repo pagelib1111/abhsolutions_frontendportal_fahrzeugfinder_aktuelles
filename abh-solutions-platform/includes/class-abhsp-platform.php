@@ -184,6 +184,7 @@ final class ABHSP_Platform {
 
     public function admin_assets($hook) {
         if (strpos((string)$hook, 'abhsp-') !== false) wp_enqueue_style('abhsp-platform');
+        if($hook==='settings_page_abhsp-settings'&&current_user_can('manage_options')){wp_enqueue_media();wp_enqueue_script('abhsp-detail-admin',ABHSP_URL.'assets/detail-admin.js',array('jquery'),ABHSP_VERSION,true);}
     }
 
     private function assets() {
@@ -392,6 +393,7 @@ final class ABHSP_Platform {
     public function register_settings() {
         register_setting('abhsp_settings', 'abhsp_moderation_email', array('sanitize_callback'=>'sanitize_email'));
         register_setting('abhsp_settings', 'abhsp_inquiry_cc', array('sanitize_callback'=>'sanitize_email'));
+        register_setting('abhsp_settings','abhsp_pdf_logo_id',array('sanitize_callback'=>function($value){$id=absint($value);return $id&&wp_attachment_is_image($id)?$id:0;}));
     }
 
     public function settings_page() {
@@ -402,7 +404,8 @@ final class ABHSP_Platform {
         echo '<form method="post" action="options.php">';
         settings_fields('abhsp_settings');
         echo '<table class="form-table"><tr><th><label for="abhsp_moderation_email">Zentrale Freigabe-E-Mail</label></th><td><input class="regular-text" type="email" id="abhsp_moderation_email" name="abhsp_moderation_email" value="' . esc_attr(get_option('abhsp_moderation_email', get_option('admin_email'))) . '"><p class="description">Neue Fahrzeuge und Aktuelles warten immer auf die zentrale Freigabe.</p></td></tr>';
-        echo '<tr><th><label for="abhsp_inquiry_cc">Kopie an ABH bei Fahrzeuganfragen (optional)</label></th><td><input class="regular-text" type="email" id="abhsp_inquiry_cc" name="abhsp_inquiry_cc" value="' . esc_attr(get_option('abhsp_inquiry_cc', '')) . '"></td></tr></table>';
+        echo '<tr><th><label for="abhsp_inquiry_cc">Kopie an ABH bei Fahrzeuganfragen (optional)</label></th><td><input class="regular-text" type="email" id="abhsp_inquiry_cc" name="abhsp_inquiry_cc" value="' . esc_attr(get_option('abhsp_inquiry_cc', '')) . '"></td></tr>';
+        $logo_id=absint(get_option('abhsp_pdf_logo_id',0));echo '<tr><th>ABH-Logo für PDF-Datenblätter</th><td><div data-abh-pdf-logo><input type="hidden" name="abhsp_pdf_logo_id" value="'.esc_attr($logo_id).'"><div data-abh-pdf-logo-preview>'.($logo_id?wp_get_attachment_image($logo_id,'medium',false,array('style'=>'max-width:180px;height:auto')):'').'</div><button type="button" class="button" data-abh-pdf-logo-pick>Logo auswählen</button> <button type="button" class="button" data-abh-pdf-logo-clear>Standard verwenden</button><p class="description">Optional: Ohne Auswahl wird das WordPress-/Flatsome-Logo verwendet, soweit es lokal verfügbar ist.</p></div></td></tr></table>';
         submit_button('Einstellungen speichern'); echo '</form></div>';
     }
 
@@ -1108,7 +1111,7 @@ final class ABHSP_Platform {
         }
         };
         echo '<div class="abhsp-filter-grid abhsp-main-filters">';$render_legacy($main_labels);echo abhsp_attr_finder_html($main_extra,$query->posts);echo '</div>';
-        if($more_labels||$more_extra){echo '<details class="abhsp-advanced-filters"'.($advanced_count?' open':'').'><summary>Weitere Filter <span data-abh-advanced-count>'.($advanced_count?'('.esc_html($advanced_count).' aktiv)':'').'</span></summary><div class="abhsp-filter-grid">';$render_legacy($more_labels);echo abhsp_attr_finder_html($more_extra,$query->posts);echo '</div></details>';}
+        if($more_labels||$more_extra){echo '<details class="abhsp-advanced-filters"'.(abhsp_advanced_should_open($filters,$more_labels,$more_extra)?' open':'').'><summary>Weitere Filter <span data-abh-advanced-count>'.($advanced_count?'('.esc_html($advanced_count).' aktiv)':'').'</span></summary><div class="abhsp-filter-grid">';$render_legacy($more_labels);echo abhsp_attr_finder_html($more_extra,$query->posts,true);echo '</div></details>';}
         if(!empty($filters['manufacturer_id']) && !isset($options['manufacturer_id'][$filters['manufacturer_id']])){ $maker=get_post(absint($filters['manufacturer_id'])); if(abhsp_maker_public($maker))$options['manufacturer_id'][$filters['manufacturer_id']]=$maker->post_title; }
         echo abhsp_advanced_chips($params,$labels,$options,$extra_filters,$base);
         echo '<div class="abhsp-filter-actions"><button class="abhsp-button" type="submit">Passende Fahrzeuge finden <span aria-hidden="true">→</span></button><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div></form>';
@@ -1116,7 +1119,7 @@ final class ABHSP_Platform {
         echo '<div data-abh-results>';
         if($archive)echo abhsp_finder_archive_layout_links($layout,array_merge($params,$page>1?array('abh_page'=>$page):array()),$base);
         echo '<div class="abhsp-card-grid'.($archive&&$layout==='list'?' abhsp-archive-list':'').'">';
-        foreach ($shown as $post) echo $this->vehicle_card($post->ID);
+        foreach ($shown as $post) echo $this->vehicle_card($post->ID,$archive&&$layout==='list');
         if (!$shown) echo '<div class="abhsp-empty"><h3>Keine passenden Fahrzeuge gefunden</h3><p>Ändern Sie einen Filter oder setzen Sie die Suche zurück.</p><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div>';
         echo '</div>';
         if ($home) echo '<div class="abhsp-finder-more"><a class="abhsp-button abhsp-finder-outline" href="'.esc_url($full_url).'">Alle Fahrzeuglösungen entdecken <span aria-hidden="true">→</span></a></div>';
@@ -1163,7 +1166,7 @@ final class ABHSP_Platform {
         if (!$posts) return '';
         $h='<h3>Fahrzeuglösungen des Herstellers</h3><div class="abhsp-card-grid">';foreach($posts as $p)$h.=self::$instance->vehicle_card($p->ID);return $h.'</div>';
     }
-    private function vehicle_card($id) {
+    private function vehicle_card($id,$list=false) {
         $manufacturer_id = absint(get_post_meta($id, '_abhsp_manufacturer_id', true));
         $status = get_post_meta($id, '_abhsp_availability', true) ?: 'available';
         $status_labels = array('available'=>'Sofort verfügbar','on_request'=>'Auf Anfrage','preparing'=>'In Vorbereitung','reserved'=>'Reserviert','sold'=>'Verkauft');
@@ -1180,6 +1183,7 @@ final class ABHSP_Platform {
         $monthly=abhsp_offer_is_active($id);
         $html = '<article class="abhsp-card' . ($monthly?' abhsp-card-month-offer':'') . '"><a class="abhsp-card-media" href="' . esc_url(get_permalink($id)) . '" aria-label="Fahrzeugdetails: ' . esc_attr(get_the_title($id)) . '">' . $image . ($monthly?'<span class="abhsp-offer-badge">Angebot des Monats</span>':'') . '<span class="abhsp-status abhsp-status-' . esc_attr($status) . '">' . esc_html($status_labels[$status] ?? 'Auf Anfrage') . '</span></a><div class="abhsp-card-body"><p class="abhsp-card-brand">' . esc_html(get_the_title($manufacturer_id)) . '</p><h3><a href="' . esc_url(get_permalink($id)) . '">' . esc_html(get_the_title($id)) . '</a></h3><p class="abhsp-card-type">' . esc_html(implode(' · ', array_filter(array($data['vehicle_type'],$data['body_type'])))) . '</p>';
         if ($facts) $html .= '<ul class="abhsp-facts">' . implode('', array_map(function($fact){return '<li>' . esc_html($fact) . '</li>';}, $facts)) . '</ul>';
+        if($list){$highlights=array_diff_key(abhsp_sales_highlight_values($id),array_flip(array('legacy:base_vehicle','legacy:body_type','legacy:vehicle_type','legacy:location','legacy:payload')));if($highlights){$html.='<ul class="abhsp-list-highlights">';foreach($highlights as $key=>$v){$html.='<li>'.abhsp_sales_icon($key).'<span>'.esc_html($v['label']).': <strong>'.esc_html($v['value']).'</strong></span></li>';}$html.='</ul>';}}
         $html .= '<div class="abhsp-card-footer"><span class="abhsp-price-note">Preis auf Anfrage</span><a class="abhsp-button abhsp-button-card" href="' . esc_url(get_permalink($id)) . '">Fahrzeug ansehen <span aria-hidden="true">→</span></a></div></div></article>';
         return $html;
     }
@@ -1230,6 +1234,10 @@ final class ABHSP_Platform {
         return $h.'</div></section>';
     }
 
+    private $inquiry_error = "";
+    private $inquiry_values = array();
+    private $inquiry_id = 0;
+    private function inquiry_fail($message){$this->inquiry_error=$message;return false;}
     public function shortcode_inquiry($atts) {
         $this->assets();
         $atts = shortcode_atts(array('vehicle_id'=>0), $atts, 'abh_fahrzeuganfrage');
@@ -1237,27 +1245,34 @@ final class ABHSP_Platform {
         if (!abhsp_detail_public_vehicle(get_post($id)) || get_post_meta($id,'_abhsp_availability',true)==='sold') return '';
         $privacy_url=get_privacy_policy_url();
         $result=isset($_GET['abhsp_inquiry'])&&is_string($_GET['abhsp_inquiry'])?sanitize_key(wp_unslash($_GET['abhsp_inquiry'])):'';
-        $notice=$result==='sent'?'<div class="abhsp-notice" role="status">Vielen Dank. Ihre Anfrage wurde zum Versand angenommen.</div>':($result==='failed'?'<div class="abhsp-notice abhsp-notice-error" role="alert">Die Anfrage konnte nicht versendet werden. Bitte versuchen Sie es erneut oder kontaktieren Sie ABH Solutions.</div>':'');
-        return $notice . '<form class="abhsp-inquiry abhsp-panel" method="post"><h2>Preis und Verfügbarkeit anfragen</h2><p>Ihre Anfrage geht direkt an den zuständigen Aufbauhersteller. Preise werden individuell auf Anfrage mitgeteilt.</p>' .
+        $receipt=isset($_GET['abhsp_receipt'])&&is_string($_GET['abhsp_receipt'])?wp_unslash($_GET['abhsp_receipt']):'';
+        $notice=$result==='sent'&&abhsp_inquiry_receipt_valid($id,$receipt)?'<div class="abhsp-notice abhsp-inquiry-success" role="status"><strong>Vielen Dank für Ihre Fahrzeuganfrage!</strong><p>Ihre Anfrage wurde zum Versand angenommen. Der zuständige Ansprechpartner kann sich über Ihre angegebenen Kontaktdaten bei Ihnen melden.</p><a href="'.esc_url(abhsp_finder_archive_url()).'">Weitere Fahrzeugangebote entdecken →</a></div>':($result==='failed'?'<div class="abhsp-notice abhsp-notice-error" role="alert">Die Anfrage konnte nicht versendet werden. Bitte versuchen Sie es erneut oder kontaktieren Sie ABH Solutions.</div>':'');
+        if($this->inquiry_id===$id && $this->inquiry_error) $notice='<div class="abhsp-notice abhsp-notice-error" role="alert" tabindex="-1">'.esc_html($this->inquiry_error).'</div>';
+        $form = $notice . '<form class="abhsp-inquiry abhsp-panel" method="post"><h2>Preis und Verfügbarkeit anfragen</h2><p>Ihre Anfrage geht direkt an den zuständigen Aufbauhersteller. Preise werden individuell auf Anfrage mitgeteilt.</p>' .
             wp_nonce_field('abhsp_inquiry_' . $id, 'abhsp_inquiry_nonce', true, false) .
-            '<input type="hidden" name="vehicle_id" value="' . esc_attr($id) . '"><input class="abhsp-honey" type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true">' .
+            '<input type="hidden" name="vehicle_id" value="' . esc_attr($id) . '"><div hidden aria-hidden="true"><label>Dieses Feld leer lassen<input type="text" name="abhsp_check_96" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore="true"></label></div>' .
             '<div class="abhsp-form-grid"><label class="abhsp-field">Ihr Name<input name="name" required maxlength="120" autocomplete="name"></label><label class="abhsp-field">E-Mail-Adresse<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label class="abhsp-field">Unternehmen / Autohaus (optional)<input name="company" maxlength="160" autocomplete="organization"></label><label class="abhsp-field">Telefon (optional)<input name="phone" type="tel" maxlength="60" autocomplete="tel"></label>' . abhsp_sales_inquiry_fields() . '<label class="abhsp-field abhsp-wide">Ihre Anforderungen / Nachricht<textarea name="message" rows="4" maxlength="3000" required placeholder="Welchen Einsatz plant Ihr Kunde? Welche Ausstattung oder Verfügbarkeit benötigen Sie?"></textarea></label></div><label class="abhsp-check"><input type="checkbox" name="privacy" required> Ich bin mit der Verarbeitung meiner Angaben zur Bearbeitung der Anfrage einverstanden. ' . ($privacy_url?'<a href="'.esc_url($privacy_url).'" target="_blank" rel="noopener">Datenschutzhinweise</a>':'') . '</label><button class="abhsp-button" type="submit" name="abhsp_inquiry_submit" value="1">Anfrage an Hersteller senden →</button><p class="abhsp-privacy-note">Fahrzeug: ' . esc_html(get_the_title($id)) . ' · Preis auf Anfrage</p></form>';
+        if($this->inquiry_id===$id && $this->inquiry_error) $form=abhsp_inquiry_restore($form,$this->inquiry_values);
+        return $form;
     }
 
     private function handle_inquiry_submit() {
-        $id = absint($_POST['vehicle_id'] ?? 0);
-        if (!abhsp_detail_public_vehicle(get_post($id)) || get_post_meta($id,'_abhsp_availability',true)==='sold' || !isset($_POST['abhsp_inquiry_nonce']) || !is_string($_POST['abhsp_inquiry_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['abhsp_inquiry_nonce'])), 'abhsp_inquiry_' . $id)) wp_die('Die Anfrage konnte nicht geprüft werden.');
-        if (!empty($_POST['company_website'])) wp_die('Anfrage nicht zulässig.');
-        if (empty($_POST['privacy'])) wp_die('Bitte bestätigen Sie den Datenschutzhinweis.');
-        foreach(array('name'=>120,'email'=>254,'phone'=>60,'company'=>160,'message'=>3000) as $key=>$max){$raw=$_POST[$key]??'';if(!is_string($raw)||strlen(wp_unslash($raw))>$max*4)wp_die('Bitte prüfen Sie Ihre Eingaben.');}
+        $id = is_scalar($_POST['vehicle_id']??null)?absint($_POST['vehicle_id']):0;
+        $this->inquiry_id=$id; nocache_headers();
+        if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE',true);
+        foreach(array('name'=>120,'email'=>254,'phone'=>60,'company'=>160,'message'=>3000,'quantity'=>6,'delivery_date'=>10,'contact_preference'=>10,'privacy'=>8) as $k=>$max){$v=$_POST[$k]??'';if(is_string($v))$this->inquiry_values[$k]=substr(wp_unslash($v),0,$max*4);}
+        if (!$id || !abhsp_detail_public_vehicle(get_post($id)) || get_post_meta($id,'_abhsp_availability',true)==='sold' || !isset($_POST['abhsp_inquiry_nonce']) || !is_string($_POST['abhsp_inquiry_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['abhsp_inquiry_nonce'])), 'abhsp_inquiry_' . $id)) return $this->inquiry_fail('Die Anfrage konnte nicht geprüft werden. Bitte versuchen Sie es erneut.');
+        if (!empty($_POST['abhsp_check_96'])) return $this->inquiry_fail('Die Anfrage konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.');
+        if (!in_array($_POST['privacy']??'',array('on','1'),true)) return $this->inquiry_fail('Bitte bestätigen Sie den Datenschutzhinweis.');
+        foreach(array('name'=>120,'email'=>254,'phone'=>60,'company'=>160,'message'=>3000) as $key=>$max){$raw=$_POST[$key]??'';if(!is_string($raw)||strlen(wp_unslash($raw))>$max*4||abhsp_inquiry_strlen(wp_unslash($raw))>$max)return $this->inquiry_fail('Bitte prüfen Sie Ihre Eingaben.');}
         $extra = abhsp_sales_inquiry_values(wp_unslash($_POST));
-        if (is_wp_error($extra)) wp_die(esc_html($extra->get_error_message()), 'Fahrzeuganfrage', array('back_link'=>true));
+        if (is_wp_error($extra)) return $this->inquiry_fail($extra->get_error_message());
         $company = sanitize_text_field(wp_unslash($_POST['company'] ?? ''));
         $name = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));
         $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
         $phone = sanitize_text_field(wp_unslash($_POST['phone'] ?? ''));
         $message_text = sanitize_textarea_field(wp_unslash($_POST['message'] ?? ''));
-        if (!$name || !is_email($email) || !$message_text) wp_die('Bitte prüfen Sie Ihre Eingaben.');
+        if (!$name || !is_email($email) || !$message_text) return $this->inquiry_fail('Bitte prüfen Sie Ihre Eingaben.');
         $manufacturer_id = absint(get_post_meta($id, '_abhsp_manufacturer_id', true));
         $to = sanitize_email(get_post_meta($manufacturer_id, '_abhsp_email', true));
         if (!$to) $to = sanitize_email(get_option('abhsp_moderation_email', get_option('admin_email')));
@@ -1266,8 +1281,12 @@ final class ABHSP_Platform {
         $headers = array('Reply-To: ' . $name . ' <' . $email . '>');
         $cc = sanitize_email(get_option('abhsp_inquiry_cc', ''));
         if ($cc) $headers[] = 'Cc: ' . $cc;
+        $rate='abhsp_inq_'.substr(hash_hmac('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown'),wp_salt('nonce')),0,32);
+        if((int)get_transient($rate)>=8)return $this->inquiry_fail('Zu viele Anfragen. Bitte versuchen Sie es später erneut.');
+        set_transient($rate,(int)get_transient($rate)+1,10*MINUTE_IN_SECONDS);
         $sent=$this->send_html_mail($to, $subject, $body, $headers);
-        wp_safe_redirect(add_query_arg('abhsp_inquiry', $sent?'sent':'failed', get_permalink($id)) . '#fahrzeuganfrage');
+        if(!$sent)return $this->inquiry_fail('Die Anfrage konnte nicht versendet werden. Bitte versuchen Sie es erneut.');
+        wp_safe_redirect(add_query_arg(array('abhsp_inquiry'=>'sent','abhsp_receipt'=>abhsp_inquiry_receipt($id)),get_permalink($id)) . '#fahrzeuganfrage',303);
         exit;
     }
 

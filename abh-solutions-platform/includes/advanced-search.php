@@ -27,3 +27,9 @@ function abhsp_advanced_has_data($key,$posts){foreach($posts as $p){if(get_post_
 function abhsp_advanced_split($filters,$posts){$main=$more=array();foreach($filters as $k=>$f){if(!empty($f['attribute']['home']))$main[$k]=$f;elseif(!get_option('abhsp_hide_empty_filters',0)||abhsp_attr_finder_params(array($k=>$f))||abhsp_advanced_has_data($k,$posts))$more[$k]=$f;}return array($main,$more);}
 function abhsp_advanced_chips($params,$labels,$options,$extra,$base){$html='';foreach($labels as $k=>$label){$key='abh_'.$k;if(!isset($params[$key]))continue;$v=$params[$key];$html.=abhsp_advanced_chip($label.': '.($options[$k][$v]??$v),array($key),$params,$base);}foreach($extra as $k=>$f){$a=$f['attribute'];$keys=array('abh_x_'.$k,'abh_xmin_'.$k,'abh_xmax_'.$k);if($f['value']!==''){$v=$f['value'];if($a['type']==='boolean')$v=$v==='yes'?'Ja':($v==='no'?'Nein':$v);$html.=abhsp_advanced_chip($a['label'].': '.$v,$keys,$params,$base);}elseif($f['min']!==''||$f['max']!==''){$v=($f['min']!==''?'ab '.$f['min']:'').($f['max']!==''?' bis '.$f['max']:'');$html.=abhsp_advanced_chip($a['label'].': '.trim($v).' '.$a['unit'],$keys,$params,$base);}}return '<div class="abhsp-active-filters" data-abh-chips>'.$html.'</div>';}
 function abhsp_advanced_chip($label,$keys,$params,$base){foreach($keys as $k)unset($params[$k]);return '<a data-abh-chip href="'.esc_url(add_query_arg($params,$base)).'" aria-label="'.esc_attr($label.' entfernen').'">'.esc_html($label).' <span aria-hidden="true">×</span></a>';}
+
+/** The manufacturer's preselection is visible as a chip, not a reason to expand all technical filters. */
+function abhsp_advanced_should_open($filters,$more_labels,$more_extra){
+    foreach($more_labels as $key=>$label)if($key!=='manufacturer_id'&&($filters[$key]??'')!=='')return true;
+    return (bool)abhsp_attr_finder_params($more_extra);
+}

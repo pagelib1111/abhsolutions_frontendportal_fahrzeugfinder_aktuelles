@@ -234,10 +234,10 @@
         var nextForm=next.querySelector('[data-abh-filter]');
         var heading=root.querySelector('[data-abh-archive-heading]'), nextHeading=next.querySelector('[data-abh-archive-heading]');
         if(heading&&nextHeading)heading.innerHTML=nextHeading.innerHTML;
-        var wasOpen=!!form.querySelector('.abhsp-advanced-filters[open]');
+        var wasOpen=!!form.querySelector('.abhsp-advanced-filters[open]'); var openGroups=Array.from(form.querySelectorAll('.abhsp-filter-group[open]')).map(function(x){return x.getAttribute('data-abh-group');});
         var focused=document.activeElement, focusName=form.contains(focused)?focused.name:null;
         form.innerHTML=nextForm.innerHTML;
-        var details=form.querySelector('.abhsp-advanced-filters');if(details&&wasOpen)details.open=true;
+        var details=form.querySelector('.abhsp-advanced-filters');if(details&&wasOpen)details.open=true; form.querySelectorAll('.abhsp-filter-group').forEach(function(g){if(openGroups.indexOf(g.getAttribute('data-abh-group'))!==-1)g.open=true;});
         if(focusName){var target=form.elements.namedItem(focusName);if(target&&target.focus)target.focus({preventScroll:true});}
         root.querySelector('.abhsp-result-count').textContent=next.querySelector('.abhsp-result-count').textContent;
         root.querySelector('[data-abh-results]').innerHTML=next.querySelector('[data-abh-results]').innerHTML;

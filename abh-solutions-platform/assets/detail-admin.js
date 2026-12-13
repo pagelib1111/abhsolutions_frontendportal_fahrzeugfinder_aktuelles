@@ -8,3 +8,9 @@
     $root.on('click','[data-abh-gallery-clear]',function(){$input.val('');$preview.empty();});
   });
 });})(jQuery);
+(function($){'use strict';$(function(){
+  $('[data-abh-pdf-logo]').each(function(){var $root=$(this),$input=$root.find('input[type=hidden]'),$preview=$root.find('[data-abh-pdf-logo-preview]');
+    $root.on('click','[data-abh-pdf-logo-pick]',function(){var frame=wp.media({title:'ABH-Logo für PDF auswählen',library:{type:'image'},multiple:false,button:{text:'Logo übernehmen'}});frame.on('select',function(){var a=frame.state().get('selection').first().toJSON();$input.val(a.id);$preview.empty().append($('<img>',{src:a.sizes&&a.sizes.medium?a.sizes.medium.url:a.url,alt:a.alt||'',css:{maxWidth:'180px',height:'auto'}}));});frame.open();});
+    $root.on('click','[data-abh-pdf-logo-clear]',function(){$input.val('0');$preview.empty();});
+  });
+});})(jQuery);
