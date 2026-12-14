@@ -35,8 +35,8 @@ function abhsp_attr_collect($scope,$raw,$old=array(),$enforce=true){
 }
 function abhsp_attr_save($id,$values){foreach(abhsp_attr_schema() as $k=>$a){$name='abhx_'.$k;if(!array_key_exists($name,$values)||empty($a['active']))continue;$v=abhsp_attr_normalize($a,$values[$name]);if(!is_wp_error($v))update_post_meta($id,'_abhsp_attr_'.$k,$v);}}
 function abhsp_attr_prefill($id){$out=array();foreach(abhsp_attr_schema() as $k=>$a)$out['abhx_'.$k]=abhsp_attr_get($id,$k);return $out;}
-function abhsp_attr_fields($scope,$values=array(),$required=true){
-    $html='<input type="hidden" name="abhsp_attr_form" value="1">';foreach(abhsp_attr_schema() as $k=>$a){if(!abhsp_attr_enabled($a,$scope))continue;$name='abhx_'.$k;$v=$values[$name]??'';$req=$required&&!empty($a['required'])?' required':'';
+function abhsp_attr_fields($scope,$values=array(),$required=true,$only=null){
+    $html='<input type="hidden" name="abhsp_attr_form" value="1">';foreach(abhsp_attr_schema() as $k=>$a){if(!abhsp_attr_enabled($a,$scope)||($only!==null&&!in_array($k,$only,true)))continue;$name='abhx_'.$k;$v=$values[$name]??'';$req=$required&&!empty($a['required'])?' required':'';
         $html.='<label class="abhsp-field abhsp-attribute-field"><strong>'.esc_html($a['label'].($a['unit']?' ('.$a['unit'].')':'')).($req?' *':'').'</strong>';
         if(in_array($a['type'],array('select','multi','boolean'),true)){
             $multi=$a['type']==='multi';$choices=$a['type']==='boolean'?array('yes'=>'Ja','no'=>'Nein'):array_combine($a['choices'],$a['choices']);$choices=$choices?:array();

@@ -548,8 +548,9 @@ final class ABHSP_Platform {
         wp_nonce_field('abhsp_portal_submit', 'abhsp_portal_nonce');
         echo '<input type="hidden" name="abhsp_portal_submit" value="1"><input type="hidden" name="target_id" value="' . esc_attr($correction_post ? absint(get_post_meta($correction_id, '_abhsp_target_id', true)) : ($edit_post ? $edit_post->ID : 0)) . '"><input type="hidden" name="resubmission_id" value="' . esc_attr($correction_post ? $correction_id : 0) . '"><div class="abhsp-wizard-title"><div><p class="abhsp-eyebrow">INHALTSPFLEGE</p><h3>' . esc_html($form_title) . '</h3><p>' . esc_html($form_intro) . '</p></div>';
         echo '<a class="abhsp-text-link" href="'.esc_url(abhsp_pc_url($scope,$admin,array('abpc_view'=>'overview'))).'">Abbrechen</a>';
-        echo '</div><div class="abhsp-progress" aria-live="polite"><div class="abhsp-progress-track"><span class="abhsp-progress-fill"></span></div><p class="abhsp-progress-label">Schritt 1 von 3 · Inhalt auswählen</p></div>';
-        echo '<div class="abhsp-wizard-step" data-step-panel="1"><h3>Was möchten Sie einstellen?</h3><p class="abhsp-step-help">Wir zeigen Ihnen anschließend nur die passenden Eingabefelder.</p>';
+        echo '</div><div class="abhsp-progress" aria-live="polite"><div class="abhsp-progress-track"><span class="abhsp-progress-fill"></span></div><p class="abhsp-progress-label">Schritt 1 von 4 · Grunddaten</p></div>';
+        echo abhsp_wizard_steps($type);
+        echo '<div class="abhsp-wizard-step" data-step-panel="1"><h3>Grunddaten und Kurzbeschreibung</h3><p class="abhsp-step-help">Ein guter Titel und eine klare Kurzbeschreibung sind die Grundlage Ihres Eintrags.</p>';
         if ($correction_post) echo '<input type="hidden" name="abhsp_correction_revision" value="'.esc_attr(abhsp_safety_revision($correction_id)).'">';
         if ($edit_post) echo '<input type="hidden" name="abhsp_target_revision" value="'.esc_attr(abhsp_safety_target_revision($edit_post->ID)).'">';
         if (current_user_can('manage_options') && !$edit_post && !$correction_post) {
@@ -559,15 +560,19 @@ final class ABHSP_Platform {
         }
         echo '<label class="abhsp-field" for="abhsp_content_type">Inhaltstyp<select id="abhsp_content_type" name="content_type_select" required ' . ($edit_post || $correction_post || $new_type ? 'disabled' : '') . '><option value="">Bitte auswählen</option><option value="vehicle" ' . selected($type,'vehicle',false) . '>Fahrzeug für den ABH-Fahrzeugfinder</option><option value="news" ' . selected($type,'news',false) . '>Aktuelles für die Hersteller-Sektion</option></select></label><input type="hidden" name="content_type" value="' . esc_attr($type) . '">';
         echo '<div class="abhsp-form-grid"><div><label class="abhsp-field">Titel<input id="abhsp_title" name="title" required maxlength="120" value="' . esc_attr($prefill['title'] ?? '') . '" placeholder="Zum Beispiel: Kühlfahrzeug auf Basis MAN TGE"><small>Ein klarer Titel hilft Interessenten, Ihr Angebot sofort einzuordnen.</small></label></div><div><label class="abhsp-field">Kurzbeschreibung<textarea id="abhsp_summary" name="summary" rows="3" maxlength="500" required placeholder="Was zeichnet Ihr Angebot oder Ihre Neuigkeit aus?">' . esc_textarea($prefill['summary'] ?? '') . '</textarea><button type="button" class="abhsp-text-button" data-abh-suggest-copy>Textvorschlag erstellen</button><small>Der Vorschlag lässt sich frei bearbeiten und wird nicht automatisch veröffentlicht.</small></div></div></div>';
-        echo '<div class="abhsp-wizard-step" data-step-panel="2" hidden><h3>Ergänzen Sie die passenden Informationen</h3><p class="abhsp-step-help">Pflichtangaben sind gekennzeichnet. Nicht zutreffende Felder können Sie überspringen.</p>';
-        echo '<fieldset class="abhsp-fieldset abhsp-vehicle-fields" disabled><legend>Fahrzeugdaten</legend><div class="abhsp-form-grid">' . abhsp_attr_fields('portal',$prefill) . '<label class="abhsp-field">Fahrzeugart<input name="vehicle_type" required placeholder="z. B. Kastenwagen, Pritsche"></label><label class="abhsp-field">Aufbauart<input name="body_type" required placeholder="z. B. Kühlkoffer, Regalsystem"></label><label class="abhsp-field">Einsatzbereich<input name="application" required placeholder="z. B. Lebensmittel- oder Pharmalogistik"></label><label class="abhsp-field">Basisfahrzeug<input name="base_vehicle" placeholder="z. B. MAN TGE"></label><label class="abhsp-field">Standort<input name="location" placeholder="Ort oder PLZ"></label><label class="abhsp-field">Nutzlast<input name="payload" placeholder="z. B. 820 kg"></label><label class="abhsp-field">Verfügbarkeit<select name="availability" required><option value="">Bitte auswählen</option><option value="available">Sofort verfügbar</option><option value="on_request">Auf Anfrage</option><option value="preparing">In Vorbereitung</option><option value="reserved">Reserviert</option><option value="sold">Verkauft</option></select></label><div class="abhsp-field"><label for="abhsp_vehicle_image">Fahrzeugbild</label><label class="abhsp-dropzone" data-abh-dropzone><input id="abhsp_vehicle_image" type="file" name="vehicle_image" accept="image/jpeg,image/png,image/webp"><span>Bild hier ablegen oder auswählen</span></label><small>JPG, PNG oder WebP, maximal 10 MB. Querformat empfohlen.</small><div class="abhsp-image-preview" data-abh-image-preview></div></div></div></fieldset>';
-        echo '<fieldset class="abhsp-fieldset abhsp-news-fields" disabled><legend>Details zu Aktuelles</legend><div class="abhsp-form-grid"><label class="abhsp-field">Thema<select name="news_kind"><option value="novelty">Neuheit</option><option value="trade_fair">Messe / Hausmesse</option><option value="event">Veranstaltung</option><option value="sale_of_month">Verkauf des Monats</option><option value="other">Sonstige Nachricht</option></select></label><label class="abhsp-field">Termin (falls zutreffend)<input type="date" name="event_date"></label><label class="abhsp-field">Ort (falls zutreffend)<input name="event_location" placeholder="Ort oder Messegelände"></label><div class="abhsp-field"><label for="abhsp_news_image">Beitragsbild</label><label class="abhsp-dropzone" data-abh-dropzone><input id="abhsp_news_image" type="file" name="news_image" accept="image/jpeg,image/png,image/webp"><span>Bild hier ablegen oder auswählen</span></label><small>JPG, PNG oder WebP, maximal 10 MB.</small><div class="abhsp-image-preview" data-abh-image-preview></div></div></div></fieldset></div>';
-        echo '<div class="abhsp-wizard-step" data-step-panel="3" hidden><h3>Prüfen und einreichen</h3><p class="abhsp-step-help">Kontrollieren Sie Ihre Angaben. Die zentrale Redaktion prüft den Inhalt vor der Veröffentlichung.</p><div class="abhsp-preview"><p class="abhsp-eyebrow" data-preview-type>VORSCHAU</p><h4 data-preview-title>Ihr Titel erscheint hier</h4><p data-preview-summary>Ihre Kurzbeschreibung erscheint hier.</p><div data-preview-facts></div></div><button type="button" class="abhsp-text-button" data-abh-suggest-copy>Textvorschlag aktualisieren</button>'; 
+        echo '<div class="abhsp-wizard-step" data-step-panel="2" hidden><h3>Daten und Beschreibung</h3><p class="abhsp-step-help">Ergänzen Sie die passenden Daten. Pflichtangaben sind gekennzeichnet.</p>';
+        echo '<fieldset class="abhsp-fieldset abhsp-vehicle-fields" disabled><legend>Fahrzeugprofil</legend><div class="abhsp-form-grid"><label class="abhsp-field">Fahrzeugart<input name="vehicle_type" required placeholder="z. B. Kastenwagen, Pritsche"></label><label class="abhsp-field">Aufbauart<input name="body_type" required placeholder="z. B. Kühlkoffer, Regalsystem"></label><label class="abhsp-field">Einsatzbereich<input name="application" required placeholder="z. B. Lebensmittel- oder Pharmalogistik"></label><label class="abhsp-field">Basisfahrzeug<input name="base_vehicle" placeholder="z. B. MAN TGE"></label><label class="abhsp-field">Standort<input name="location" placeholder="Ort oder PLZ"></label><label class="abhsp-field">Nutzlast<input name="payload" placeholder="z. B. 820 kg"></label><label class="abhsp-field">Verfügbarkeit<select name="availability" required><option value="">Bitte auswählen</option><option value="available">Sofort verfügbar</option><option value="on_request">Auf Anfrage</option><option value="preparing">In Vorbereitung</option><option value="reserved">Reserviert</option><option value="sold">Verkauft</option></select></label></div>' . abhsp_wizard_attribute_groups($prefill) . '</fieldset>';
+        echo '<fieldset class="abhsp-fieldset abhsp-news-fields" disabled><legend>Details zu Aktuelles</legend><div class="abhsp-form-grid"><label class="abhsp-field">Thema<select name="news_kind"><option value="novelty">Neuheit</option><option value="trade_fair">Messe / Hausmesse</option><option value="event">Veranstaltung</option><option value="sale_of_month">Verkauf des Monats</option><option value="other">Sonstige Nachricht</option></select></label><label class="abhsp-field">Termin (falls zutreffend)<input type="date" name="event_date"></label><label class="abhsp-field">Ort (falls zutreffend)<input name="event_location" placeholder="Ort oder Messegelände"></label></div></fieldset>';
         echo '<label class="abhsp-field abhsp-details-field">Weitere Informationen<textarea name="details" rows="5" placeholder="Technische Besonderheiten, Zusatzinformationen oder Hinweise. Bitte keine Preise eintragen.">' . esc_textarea($prefill['details'] ?? '') . '</textarea><small>Preise werden nicht veröffentlicht. Interessenten fragen direkt beim Hersteller an.</small></label>';
-        echo '<label class="abhsp-check abhsp-feature-home"><input type="checkbox" name="feature_home" value="1" ' . checked(!empty($prefill['feature_home']), true, false) . '> Fahrzeug zusätzlich für die Startseite vormerken <span>(maximal sechs; Auswahl durch ABH)</span></label>';
-        echo '<label class="abhsp-check abhsp-monthly-offer"><input type="checkbox" name="offer_month" value="1" ' . checked(!empty($prefill['offer_month']), true, false) . '> Als „Angebot des Monats“ vorschlagen <span>Die Redaktion prüft die Auswahl. Das Angebot endet automatisch zum Monatsende; der Preis bleibt auf Anfrage.</span></label>';
-        echo '<label class="abhsp-check"><input type="checkbox" name="privacy" value="1" required> Ich bestätige, dass die Angaben zur Veröffentlichung freigegeben sind.</label></div>';
-        echo '<div class="abhsp-wizard-actions"><button class="abhsp-button abhsp-step-back" type="button" data-abh-back hidden>← Zurück</button><button class="abhsp-button abhsp-step-next" type="button" data-abh-next>Weiter →</button><button class="abhsp-button abhsp-step-submit" type="submit" hidden>' . esc_html($correction_post ? 'Korrektur erneut einreichen →' : ($edit_post ? 'Änderung zur Freigabe senden →' : 'Zur zentralen Freigabe senden →')) . '</button></div><div class="abhsp-autosave" aria-live="polite"><span data-abh-autosave-status>Entwurf wird in diesem Browser automatisch gespeichert.</span><button type="button" class="abhsp-text-button" data-abh-restore-draft hidden>Gespeicherten Entwurf laden</button><button type="button" class="abhsp-text-button" data-abh-clear-draft>Entwurf verwerfen</button></div><p class="abhsp-wizard-footnote">Sie erhalten eine E-Mail, sobald Ihre Einreichung geprüft wurde.</p></form></section>';
+        echo '</div><div class="abhsp-wizard-step" data-step-panel="3" hidden><h3>Bilder und Medien</h3><p class="abhsp-step-help">Ein aussagekräftiges Hauptbild und passende Fotos machen Ihren Eintrag verständlicher. Bilder sind optional.</p>';
+        echo '<fieldset class="abhsp-fieldset abhsp-vehicle-fields" disabled><legend>Fahrzeugbilder</legend><div class="abhw-media">'.abhsp_wizard_main_image($edit_post?$edit_post->ID:0,$correction_post?$correction_post->ID:0,'vehicle').abhsp_wizard_media_fields($edit_post?$edit_post->ID:0,$correction_post?$correction_post->ID:0).'</div></fieldset>';
+        echo '<fieldset class="abhsp-fieldset abhsp-news-fields" disabled><legend>Beitragsbild</legend><div class="abhw-media">'.abhsp_wizard_main_image($edit_post?$edit_post->ID:0,$correction_post?$correction_post->ID:0,'news').'</div></fieldset></div>';
+        echo '<div class="abhsp-wizard-step" data-step-panel="4" hidden><h3>Vorschau und Freigabe</h3><p class="abhsp-step-help">Prüfen Sie Ihre Angaben. Die Vorschau zeigt den Inhalt, nicht das endgültige Layout der öffentlichen Detailseite.</p><div class="abhsp-preview"><p class="abhsp-eyebrow" data-preview-type>VORSCHAU</p><h4 data-preview-title>Ihr Titel erscheint hier</h4><p data-preview-summary>Ihre Kurzbeschreibung erscheint hier.</p><div data-preview-facts></div><div class="abhw-review-media" data-abhw-review-media></div><div class="abhw-review-details" data-abhw-review-details></div></div>';
+        echo '<div class="abhw-confirm"><h4>Veröffentlichung vorschlagen</h4><p>ABH prüft die Angaben und Bilder. Bestehende Einträge bleiben bis zur Freigabe unverändert.</p>';
+        echo '<label class="abhsp-check abhsp-feature-home"><input type="checkbox" name="feature_home" value="1" ' . checked(!empty($prefill['feature_home']), true, false) . '> <span class="abhw-choice-copy"><strong>Für die Startseite vormerken</strong><small>Maximal sechs Fahrzeuge; Auswahl durch ABH.</small></span></label>';
+        echo '<label class="abhsp-check abhsp-monthly-offer"><input type="checkbox" name="offer_month" value="1" ' . checked(!empty($prefill['offer_month']), true, false) . '> <span class="abhw-choice-copy"><strong>Als Angebot des Monats vorschlagen</strong><small>Die Redaktion entscheidet. Das Angebot endet automatisch zum Monatsende.</small></span></label>';
+        echo '<label class="abhsp-check"><input type="checkbox" name="privacy" value="1" required> <span class="abhw-choice-copy"><strong>Ich bestätige die Veröffentlichung.</strong><small>Die Angaben sind korrekt und die erforderlichen Bildrechte liegen vor.</small></span></label></div></div>';
+        echo '<div class="abhsp-wizard-actions"><button class="abhsp-button abhsp-step-back" type="button" data-abh-back hidden>← Zurück</button><button class="abhsp-button abhsp-step-next" type="button" data-abh-next>Weiter →</button><button class="abhsp-button abhsp-step-submit" type="submit" hidden>' . esc_html($correction_post ? 'Korrektur erneut einreichen →' : ($edit_post ? 'Änderung zur Freigabe senden →' : 'Zur zentralen Freigabe senden →')) . '</button></div><div class="abhsp-autosave" aria-live="polite"><span data-abh-autosave-status>Textentwurf wird lokal gespeichert. Neue Bilddateien müssen nach dem Neuladen erneut ausgewählt werden.</span><button type="button" class="abhsp-text-button" data-abh-restore-draft hidden>Gespeicherten Entwurf laden</button><button type="button" class="abhsp-text-button" data-abh-clear-draft>Entwurf verwerfen</button></div><p class="abhsp-wizard-footnote">Sie erhalten eine E-Mail, sobald Ihre Einreichung geprüft wurde.</p></form></section>';
         return ob_get_clean();
     }
 
@@ -832,24 +837,44 @@ final class ABHSP_Platform {
                 $payload['offer_month'] = 0;
             }
         }
-        $image_id = $resubmission_id ? absint(get_post_meta($resubmission_id, '_abhsp_image_id', true)) : 0;
+        $image_id = $resubmission_id ? absint(get_post_meta($resubmission_id, '_abhsp_image_id', true)) : ($target_id?absint(get_post_thumbnail_id($target_id)):0);
+        if (!$image_id && $target_id) $image_id=absint(get_post_thumbnail_id($target_id));
+        $new_main=0;
+        $gallery_plan=null;
+        if (!$status_correction && $type==='vehicle') {
+            $gallery_plan=abhsp_wizard_gallery_plan($target_id,$resubmission_id,wp_unslash($_POST),$_FILES);
+            if(is_wp_error($gallery_plan)) abhsp_safety_fail($gallery_plan->get_error_message());
+        }
         $upload_key = $type === 'vehicle' ? 'vehicle_image' : 'news_image';
-        if (!$status_correction && !empty($_FILES[$upload_key]['name'])) {
-            if (!empty($_FILES[$upload_key]['size']) && (int)$_FILES[$upload_key]['size'] > 10 * MB_IN_BYTES) wp_die('Das Bild ist größer als 10 MB. Bitte verkleinern Sie die Datei.');
-            $file_check = wp_check_filetype_and_ext($_FILES[$upload_key]['tmp_name'], $_FILES[$upload_key]['name']);
-            if (empty($file_check['type']) || !in_array($file_check['type'], array('image/jpeg','image/png','image/webp'), true)) wp_die('Bitte laden Sie ein JPG-, PNG- oder WebP-Bild hoch.');
+        $main_upload=$status_correction?null:abhsp_wizard_validate_upload($_FILES[$upload_key]??null);
+        if(is_wp_error($main_upload)) abhsp_safety_fail($main_upload->get_error_message());
+        if ($main_upload!==null) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
             require_once ABSPATH . 'wp-admin/includes/media.php';
             require_once ABSPATH . 'wp-admin/includes/image.php';
             $image_id = media_handle_upload($upload_key, 0);
-            if (is_wp_error($image_id)) wp_die('Das Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
+            if (is_wp_error($image_id)||!$image_id) wp_die('Das Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.');
+            $new_main=absint($image_id);
+        }
+        if (!$status_correction && $type==='vehicle' && $resubmission_id && $gallery_plan===null) {
+            $old_payload=get_post_meta($resubmission_id,'_abhsp_payload',true);
+            if(is_array($old_payload)&&array_key_exists('_gallery_ids',$old_payload)) $payload['_gallery_ids']=$old_payload['_gallery_ids'];
+        }
+        if ($gallery_plan!==null) {
+            $gallery_result=abhsp_wizard_gallery_upload($gallery_plan);
+            if(is_wp_error($gallery_result)) { if($new_main) wp_delete_attachment($new_main,true); abhsp_safety_fail($gallery_result->get_error_message()); }
+            $payload['_gallery_ids']=$gallery_result;
         }
         if ($resubmission) {
             $submission_id = wp_update_post(array('ID'=>$resubmission_id,'post_status'=>'pending','post_title'=>$title,'post_content'=>$payload['details']), true);
         } else {
             $submission_id = wp_insert_post(array('post_type'=>'abh_submission','post_status'=>'pending','post_title'=>$title,'post_content'=>$payload['details'],'post_author'=>$user->ID), true);
         }
-        if (is_wp_error($submission_id) || !$submission_id) wp_die('Die Einreichung konnte nicht gespeichert werden.');
+        if (is_wp_error($submission_id) || !$submission_id) {
+            if($new_main) wp_delete_attachment($new_main,true);
+            if($gallery_plan!==null && isset($gallery_result) && is_array($gallery_result)) foreach(array_diff($gallery_result,$gallery_plan['keep']) as $new_image) wp_delete_attachment($new_image,true);
+            wp_die('Die Einreichung konnte nicht gespeichert werden.');
+        }
         update_post_meta($submission_id, '_abhsp_type', $type);
         update_post_meta($submission_id, '_abhsp_manufacturer_id', $manufacturer_id);
         update_post_meta($submission_id, '_abhsp_target_id', $target_id);
@@ -916,6 +941,7 @@ final class ABHSP_Platform {
             if(!empty($payload['offer_month'])) echo '<p><strong>Monatsangebot:</strong> wird zur Freigabe vorgeschlagen</p>';
             $image_id = absint(get_post_meta($id, '_abhsp_image_id', true));
             if ($image_id) echo '<div style="max-width:420px">' . wp_get_attachment_image($image_id, 'large', false, array('style'=>'width:100%;height:auto')) . '</div>';
+            if (array_key_exists('_gallery_ids',$payload)) echo abhsp_wizard_review_gallery($payload['_gallery_ids']);
         } else {
             echo '<p><strong>Thema:</strong> ' . esc_html($payload['news_kind'] ?? '') . ' · <strong>Termin:</strong> ' . esc_html($payload['event_date'] ?? '') . ' · <strong>Ort:</strong> ' . esc_html($payload['event_location'] ?? '') . '</p>';
             $image_id = absint(get_post_meta($id, '_abhsp_image_id', true));
@@ -1017,6 +1043,7 @@ final class ABHSP_Platform {
                         if (is_wp_error($attrs)) abhsp_safety_fail($attrs->get_error_message());
                         $payload=array_merge($payload,$attrs);
                     } elseif (!abhsp_safety_news_valid($payload)) abhsp_safety_fail('Bitte prüfen Sie Nachrichtenthema und Datum.');
+                    if ($type==='vehicle' && array_key_exists('_gallery_ids',$payload) && !abhsp_wizard_gallery_valid($payload['_gallery_ids'])) abhsp_safety_fail('Die Bildergalerie enthält ungültige oder nicht mehr vorhandene Bilder. Bitte Korrektur anfordern.');
                     // Validate all fields before mutating content. New items stay drafts until their metadata is set.
                     $post_data=array('post_type'=>$target_type,'post_status'=>$existing?'publish':'draft','post_title'=>$title,'post_content'=>$payload['details'],'post_excerpt'=>$payload['summary'],'post_author'=>$existing?$existing->post_author:$submission->post_author);
                     if ($existing) {
@@ -1035,6 +1062,7 @@ final class ABHSP_Platform {
                         foreach(array('vehicle_type','body_type','application','base_vehicle','location','payload','availability') as $key) update_post_meta($target_id,'_abhsp_'.$key,sanitize_text_field($payload[$key]??''));
                         if (get_post_meta($target_id,'_abhsp_availability',true)!==$payload['availability']) abhsp_safety_fail('Die Fahrzeugverfügbarkeit konnte nicht gespeichert werden.');
                         abhsp_attr_save($target_id,$payload);
+                        if (array_key_exists('_gallery_ids',$payload)) update_post_meta($target_id,'_abhsp_detail_gallery',array_values($payload['_gallery_ids']));
                         $was_featured=$existing&&get_post_meta($target_id,'_abhsp_featured',true)==='1';
                         $featured=$payload['availability']!=='sold'&&!empty($payload['feature_home'])&&($was_featured||$this->featured_count()<6);
                         update_post_meta($target_id,'_abhsp_featured',$featured?'1':'0');
