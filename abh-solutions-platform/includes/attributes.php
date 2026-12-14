@@ -26,7 +26,7 @@ function abhsp_attr_empty($v){return $v===''||$v===array()||$v===null;}
 function abhsp_attr_collect($scope,$raw,$old=array(),$enforce=true){
     $out=array();$raw=is_array($raw)?$raw:array();
     foreach(abhsp_attr_schema() as $k=>$a){if(!abhsp_attr_enabled($a,$scope))continue;$name='abhx_'.$k;$existing=$old[$name]??'';
-        if(!array_key_exists($name,$raw)){if($enforce&&!empty($a['required'])&&!empty($raw['abhsp_attr_form']))return new WP_Error('attribute',$a['label'].': Pflichtfeld.');continue;} // older forms remain compatible
+        if(!array_key_exists($name,$raw)){if($enforce&&!empty($a['required'])&&(in_array($scope,array('portal','review'),true)||!empty($raw['abhsp_attr_form'])))return new WP_Error('attribute',$a['label'].': Pflichtfeld.');continue;} // older forms remain compatible
         $value=abhsp_attr_normalize($a,$raw[$name]);
         if(is_wp_error($value))return new WP_Error('attribute',$a['label'].': '.$value->get_error_message());
         if($enforce&&!empty($a['required'])&&abhsp_attr_empty($value))return new WP_Error('attribute',$a['label'].': Pflichtfeld.');
