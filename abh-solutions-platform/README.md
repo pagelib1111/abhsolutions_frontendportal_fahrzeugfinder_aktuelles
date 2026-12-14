@@ -2,7 +2,7 @@
 
 WordPress plugin for the ABH Solutions vehicle finder, manufacturer news and partner portal.
 
-Current package version: **0.8.0**.
+Current package version: **0.9.8-alpha.2** (development preview).
 
 ## Current scope
 
@@ -153,3 +153,13 @@ Kompakte Herstellersuche, Ergebnisanzahl, Profilkarten mit Standort und Kompeten
 - Der Partnerzugangsprozess prüft den gültigen Hersteller, Bestätigungszustand und die Partnerrolle; abgelehnte Bestätigungstokens werden entfernt. Portal-Seiten werden durch WordPress-No-Cache-Header und das LiteSpeed-No-Cache-Signal geschützt. Die reale Cache-/CDN-Konfiguration ist bei der Live-Abnahme separat zu verifizieren.
 - Nach einem Update offene Eingabe- und Prüfseiten neu laden; alte Formulare enthalten die neue Revisionskennung noch nicht. Datenbank- und Dateisicherung vor Installation. Kein Portal-Redesign, keine Änderungen an Fahrzeugfinder, PDF oder Assist in dieser Alpha.
 - Lokale Abnahme: `php tests/approval-safety-smoke.php` (76 Prüfungen mit isolierten WordPress- und Datenbank-Stubs), PHP-Syntax aller 17 PHP-Dateien, JavaScript-Syntax aller 5 JS-Dateien und ZIP-Integrität. Echte Browser-, Berechtigungs-, Parallelitäts-, Datenbank- und Mailtests auf der Testinstallation stehen aus. Die Alpha ersetzt keine Sicherheitsprüfung der gesamten WordPress-Installation.
+
+
+### 0.9.8-alpha.2 – ABH Partner Center 2.0
+
+- Replaces only the authenticated portal presentation with a responsive Partner Center: ABH navy hero, dynamic KPI cards, overview, dedicated vehicle/news lists, open reviews and history, correction links and quick status actions. Vehicle and news lists have media cards, keyword search, recent/title sort and pagination (12 entries per page). Counts are queried independently of the visible page and filters.
+- Admin manufacturer perspective (`abpc_scope=all` or a valid published manufacturer ID) is a display filter, not an impersonation or permission change. Legacy unassigned content remains visible and explicitly marked in the all-manufacturer administration view; it is not editable in the partner workflow. Partners ignore supplied scope parameters and always use their own valid manufacturer assignment. Pending/anonymous access gates remain unchanged.
+- Dashboard is the default view. `abpc_view` selects overview, vehicles, news, reviews or history. New typed forms open only via `abpc_new=vehicle` or `abpc_new=news`; existing `abhsp_edit` and `abhsp_correct` links retain their semantics and revision/nonce inputs. The existing Alpha-1 three-step wizard is reused, not replaced. New-entry local draft keys are split by account, selected dashboard scope and content type; old untyped new-entry drafts are not automatically migrated. Edit/correction draft keys stay compatible. Drafts are local to the browser and do not include files.
+- `assets/partner-center.css` is enqueued only for the authenticated portal; no new public page or shortcode needed. Both existing portal pages continue to work. All write handlers, ownership/role checks, approval locks, revision validation, email routing, data schema and cache-protection code from Alpha 1 remain unchanged. No migration or destructive update. Existing frontend single-image upload remains; gallery editing and full wizard redesign are planned for Alpha 3.
+- Tests in repository: `php tests/approval-safety-smoke.php` (76 isolated regression checks), `php tests/partner-center-smoke.php [optional-preview-directory]` (48 isolated rendering/permission/query tests), then `python tests/browser-preview.py [preview-directory]` (92 Chromium assertions on static fixture output at 1440/768/390/320 px; Playwright and `/usr/bin/chromium` required). Browser tests use generated fixtures via set_content, not live WordPress requests. PHP/JS syntax and ZIP integrity checked; the complete class outside `shortcode_portal()` is byte-identical to Alpha 1. Live Flatsome styling, WP database query integration, actual browser login, authenticated cache isolation, local-storage lifecycle on the real site, uploads and mail delivery still require acceptance.
+- Installation: back up database/files, replace Core with Alpha 2, purge relevant caches as appropriate and reopen portal pages. Verify both test accounts and admin perspective before publishing real content. Alpha 1 remains the rollback release; no live deployment was performed during this build.

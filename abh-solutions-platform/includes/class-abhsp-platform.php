@@ -464,8 +464,12 @@ final class ABHSP_Platform {
         if (!current_user_can('manage_options') && !abhsp_safety_partner_allowed($user,$manufacturer_id)) {
             return '<div class="abhsp-notice abhsp-notice-error">Für dieses Konto ist noch kein Herstellerprofil hinterlegt. Bitte wenden Sie sich an ABH Solutions.</div>';
         }
-        $edit_id = absint($_GET['abhsp_edit'] ?? 0);
-        $correction_id = absint($_GET['abhsp_correct'] ?? 0);
+        $admin = current_user_can('manage_options');
+        $scope = abhsp_pc_scope($user, $admin, abhsp_pc_param('abpc_scope'));
+        if ($scope === null) return '<div class="abhsp-notice abhsp-notice-error">Ungültige Herstelleransicht. <a href="'.esc_url(get_permalink()).'">Zur Übersicht</a></div>';
+        $manufacturer_id = $scope;
+        $edit_id = absint(abhsp_pc_param('abhsp_edit'));
+        $correction_id = absint(abhsp_pc_param('abhsp_correct'));
         $edit_post = $edit_id ? get_post($edit_id) : null;
         $correction_post = $correction_id ? get_post($correction_id) : null;
         if ($edit_post && (!in_array($edit_post->post_type, array('abh_vehicle','abh_update'), true) || $edit_post->post_status !== 'publish')) $edit_post = null;
@@ -475,7 +479,15 @@ final class ABHSP_Platform {
         if ($correction_post && !current_user_can('manage_options') && absint(get_post_meta($correction_id, '_abhsp_manufacturer_id', true)) !== $manufacturer_id) $correction_post = null;
         if ($correction_id && !$correction_post) return '<div class="abhsp-notice abhsp-notice-error">Diese Rückmeldung ist nicht verfügbar oder gehört nicht zu Ihrem Herstellerkonto.</div>';
         if ($edit_post && $correction_post) return '<div class="abhsp-notice abhsp-notice-error">Bitte öffnen Sie jeweils nur einen Eintrag zur Bearbeitung.</div>';
-        $type = $correction_post ? get_post_meta($correction_id, '_abhsp_type', true) : ($edit_post ? ($edit_post->post_type === 'abh_vehicle' ? 'vehicle' : 'news') : '');
+        if ($admin && ($edit_post || $correction_post)) {
+            $manufacturer_id=absint(get_post_meta($edit_post?$edit_id:$correction_id,'_abhsp_manufacturer_id',true));
+            if (!abhsp_safety_manufacturer_valid($manufacturer_id)) return '<div class="abhsp-notice abhsp-notice-error">Dieser Alt-Eintrag hat keine gültige Herstellerzuordnung. Bitte in der Redaktion klären.</div>';
+            $scope=$manufacturer_id;
+        }
+        $new_type=abhsp_pc_param('abpc_new');
+        if (!in_array($new_type,array('vehicle','news'),true) || isset($_GET['abhsp_sent'])) $new_type='';
+        $wizard_open=(bool)($edit_post || $correction_post || $new_type);
+        $type = $correction_post ? get_post_meta($correction_id, '_abhsp_type', true) : ($edit_post ? ($edit_post->post_type === 'abh_vehicle' ? 'vehicle' : 'news') : $new_type);
         $prefill = array();
         if ($correction_post) {
             $data = get_post_meta($correction_id, '_abhsp_payload', true);
@@ -500,7 +512,7 @@ final class ABHSP_Platform {
                 'base_vehicle'=>get_post_meta($edit_id, '_abhsp_base_vehicle', true),
                 'location'=>get_post_meta($edit_id, '_abhsp_location', true),
                 'payload'=>get_post_meta($edit_id, '_abhsp_payload', true),
-                'availability'=>get_post_meta($edit_id, '_abhsp_availability', true) ?: 'available',
+                'availability'=>get_post_meta($edit_id, '_abhsp_availability', true),
                 'news_kind'=>get_post_meta($edit_id, '_abhsp_news_kind', true) ?: 'other',
                 'event_date'=>get_post_meta($edit_id, '_abhsp_event_date', true),
                 'event_location'=>get_post_meta($edit_id, '_abhsp_event_location', true),
@@ -511,70 +523,12 @@ final class ABHSP_Platform {
         if ($type==='vehicle') $prefill=array_merge(abhsp_attr_prefill($edit_post?$edit_post->ID:($correction_post?absint(get_post_meta($correction_id,'_abhsp_target_id',true)):0)),$prefill);
         $notice = isset($_GET['abhsp_sent']) ? '<div class="abhsp-notice">Ihre Einreichung wurde an die zentrale Redaktion übermittelt. Die bestehende Veröffentlichung bleibt bis zur Freigabe unverändert.</div>' : '';
         if (isset($_GET['abhsp_status_same'])) $notice = '<div class="abhsp-notice">Dieser Status ist bereits hinterlegt. Es wurde keine neue Einreichung erstellt.</div>';
-        $manufacturer = $manufacturer_id ? get_the_title($manufacturer_id) : 'ABH Administration';
-        $entries = get_posts(array(
-            'post_type'=>array('abh_vehicle','abh_update'),
-            'post_status'=>'publish',
-            'posts_per_page'=>30,
-            'orderby'=>'date',
-            'order'=>'DESC',
-            'meta_query'=>array(array('key'=>'_abhsp_manufacturer_id','value'=>$manufacturer_id,'compare'=>'='))
-        ));
+        wp_enqueue_style('abhsp-partner-center', ABHSP_URL.'assets/partner-center.css', array('abhsp-platform'), ABHSP_VERSION);
         ob_start();
-        echo '<section class="abhsp-shell abhsp-portal"><div class="abhsp-portal-head"><div><p class="abhsp-eyebrow">PARTNERPORTAL</p><h2>Guten Tag, ' . esc_html($manufacturer) . '</h2><p>Verwalten Sie Ihre veröffentlichten Einträge und reichen Sie Änderungen zur Prüfung ein.</p></div><span class="abhsp-step-chip">Geschützter Herstellerzugang</span></div>' . $notice;
-        echo '<div class="abhsp-my-content"><div class="abhsp-my-content-head"><div><h3>Meine veröffentlichten Einträge</h3><p>Änderungen werden erst nach der zentralen Freigabe sichtbar.</p></div><a class="abhsp-button abhsp-button-small" href="' . esc_url(remove_query_arg(array('abhsp_edit','abhsp_sent'), get_permalink()) . '#abhsp-neueinreichung') . '">Neuen Eintrag erstellen +</a></div>';
-        if ($entries) {
-            echo '<div class="abhsp-entry-list">';
-            foreach ($entries as $entry) {
-                $is_vehicle = $entry->post_type === 'abh_vehicle';
-                $state = $is_vehicle ? get_post_meta($entry->ID, '_abhsp_availability', true) : 'published';
-                $labels = array('available'=>'Sofort verfügbar','on_request'=>'Auf Anfrage','preparing'=>'In Vorbereitung','reserved'=>'Reserviert','sold'=>'Verkauft','published'=>'Veröffentlicht');
-                $edit_url = add_query_arg('abhsp_edit', $entry->ID, remove_query_arg(array('abhsp_edit','abhsp_sent'), get_permalink())) . '#abhsp-neueinreichung';
-                echo '<article class="abhsp-entry-row"><div><span class="abhsp-entry-kind">' . esc_html($is_vehicle ? 'FAHRZEUG' : 'AKTUELLES') . '</span><h4>' . esc_html($entry->post_title) . '</h4><p>Status: ' . esc_html($labels[$state] ?? 'Nicht hinterlegt') . ' · zuletzt geändert am ' . esc_html(get_the_modified_date('', $entry)) . '</p>';
-                if ($is_vehicle) {
-                    echo '<form class="abhsp-quick-status" method="post"><input type="hidden" name="abhsp_quick_status_submit" value="1">' . wp_nonce_field('abhsp_quick_status_' . $entry->ID, 'abhsp_quick_status_nonce', true, false) . '<input type="hidden" name="vehicle_id" value="' . esc_attr($entry->ID) . '"><label for="abhsp_status_' . esc_attr($entry->ID) . '">Verfügbarkeit ändern</label><select id="abhsp_status_' . esc_attr($entry->ID) . '" name="availability" required><option value="">Bitte auswählen</option><option value="available" ' . selected($state,'available',false) . '>Sofort verfügbar</option><option value="on_request" ' . selected($state,'on_request',false) . '>Auf Anfrage</option><option value="preparing" ' . selected($state,'preparing',false) . '>In Vorbereitung</option><option value="reserved" ' . selected($state,'reserved',false) . '>Reserviert</option><option value="sold" ' . selected($state,'sold',false) . '>Verkauft</option></select><button type="submit">Status zur Freigabe senden</button></form>';
-                }
-                echo '</div><a class="abhsp-text-link" href="' . esc_url($edit_url) . '">Bearbeiten →</a></article>';
-            }
-            echo '</div>';
-        } else {
-            echo '<div class="abhsp-empty"><p>Sie haben noch keine veröffentlichten Einträge. Starten Sie mit Ihrem ersten Fahrzeug oder einem Aktuelles-Beitrag.</p></div>';
-        }
-        $waiting = get_posts(array(
-            'post_type'=>'abh_submission','post_status'=>array('pending','publish'),'posts_per_page'=>20,'orderby'=>'date','order'=>'DESC',
-            'meta_query'=>array(array('key'=>'_abhsp_manufacturer_id','value'=>$manufacturer_id,'compare'=>'='),array('key'=>'_abhsp_review_state','value'=>'pending','compare'=>'='))
-        ));
-        if ($waiting) {
-            echo '<div class="abhsp-corrections abhsp-review-queue"><h4>Zur Prüfung bei ABH</h4>';
-            foreach ($waiting as $item) echo '<article><div><strong>' . esc_html($item->post_title) . '</strong><p>' . esc_html(get_post_meta($item->ID, '_abhsp_type', true) === 'vehicle' ? 'Fahrzeug' : 'Aktuelles') . ' · eingereicht am ' . esc_html(get_the_date('', $item)) . ' · Status: in Prüfung</p></div><span class="abhsp-review-badge">In Prüfung</span></article>';
-            echo '</div>';
-        }
-        $corrections = get_posts(array(
-            'post_type'=>'abh_submission','post_status'=>'pending','posts_per_page'=>20,
-            'meta_query'=>array(array('key'=>'_abhsp_manufacturer_id','value'=>$manufacturer_id,'compare'=>'='),array('key'=>'_abhsp_review_state','value'=>'changes','compare'=>'='))
-        ));
-        if ($corrections) {
-            echo '<div class="abhsp-corrections"><h4>Rückmeldungen zur Überarbeitung</h4>';
-            foreach ($corrections as $correction) {
-                $note = get_post_meta($correction->ID, '_abhsp_review_note', true);
-                $correction_url = add_query_arg('abhsp_correct', $correction->ID, remove_query_arg(array('abhsp_edit','abhsp_correct','abhsp_sent'), get_permalink())) . '#abhsp-neueinreichung';
-                echo '<article><div><strong>' . esc_html($correction->post_title) . '</strong>' . ($note ? '<p>' . esc_html($note) . '</p>' : '') . '</div><a class="abhsp-text-link" href="' . esc_url($correction_url) . '">Überarbeiten →</a></article>';
-            }
-            echo '</div>';
-        }
-        $activity = get_posts(array('post_type'=>'abh_submission','post_status'=>array('pending','publish'),'posts_per_page'=>10,'orderby'=>'modified','order'=>'DESC','meta_query'=>array(array('key'=>'_abhsp_manufacturer_id','value'=>$manufacturer_id,'compare'=>'='))));
-        if ($activity) {
-            $activity_labels = array('submitted'=>'Eingereicht','approved'=>'Freigegeben','changes'=>'Überarbeitung angefragt','rejected'=>'Abgelehnt');
-            echo '<div class="abhsp-activity"><h4>Letzte Vorgänge</h4>';
-            foreach ($activity as $item) {
-                $log = get_post_meta($item->ID, '_abhsp_review_log', true);
-                $latest = is_array($log) && $log ? end($log) : array('state'=>get_post_meta($item->ID, '_abhsp_review_state', true),'note'=>get_post_meta($item->ID, '_abhsp_review_note', true));
-                $state = $latest['state'] ?? 'pending';
-                echo '<article><div><strong>' . esc_html($item->post_title) . '</strong><p>' . esc_html($activity_labels[$state] ?? 'In Prüfung') . ' · ' . esc_html(mysql2date('d.m.Y H:i', $latest['date'] ?? $item->post_modified)) . '</p>' . (!empty($latest['note']) ? '<p class="abhsp-activity-note">' . esc_html($latest['note']) . '</p>' : '') . '</div><span class="abhsp-review-badge">' . esc_html($activity_labels[$state] ?? 'In Prüfung') . '</span></article>';
-            }
-            echo '</div>';
-        }
-        echo '</div>';
+        echo '<section class="abhsp-shell abhsp-portal abpc" data-abpc-user="'.esc_attr($user->ID).'">';
+        abhsp_pc_render($scope,$admin,$notice,$wizard_open);
+        if (!$wizard_open) { echo '</section>'; return ob_get_clean(); }
+        echo '<div class="abpc-wizard-top"><a class="abpc-link" href="'.esc_url(abhsp_pc_url($scope,$admin,array('abpc_view'=>'overview'))).'">← Zurück zur Übersicht</a></div>';
         if ($correction_post && get_post_meta($correction_id,'_abhsp_status_only',true)==='1') {
             $correction_mid=absint(get_post_meta($correction_id,'_abhsp_manufacturer_id',true));
             $correction_target=absint(get_post_meta($correction_id,'_abhsp_target_id',true));
@@ -589,10 +543,11 @@ final class ABHSP_Platform {
         $form_intro = $correction_post ? 'Überarbeiten Sie die angefragten Punkte. Ihre Ergänzung wird erneut zentral geprüft.' : ($edit_post ? 'Ihre Änderung wird zentral geprüft. Die aktuelle Veröffentlichung bleibt bis zur Freigabe bestehen.' : 'Der Wizard führt Sie durch die Eingabe. Vor der Veröffentlichung prüft die zentrale Redaktion Ihre Angaben.');
         $prefill_json = esc_attr(wp_json_encode($prefill));
         $draft_key = 'abhsp-draft-' . absint($user->ID) . '-' . absint($edit_post ? $edit_post->ID : 0) . '-' . absint($correction_post ? $correction_post->ID : 0);
+        if (!$edit_post && !$correction_post) $draft_key .= '-'.absint($scope).'-'.$type;
         echo '<form id="abhsp-neueinreichung" class="abhsp-panel abhsp-wizard" method="post" enctype="multipart/form-data" data-step="1" data-prefill="' . $prefill_json . '" data-draft-key="' . esc_attr($draft_key) . '">';
         wp_nonce_field('abhsp_portal_submit', 'abhsp_portal_nonce');
         echo '<input type="hidden" name="abhsp_portal_submit" value="1"><input type="hidden" name="target_id" value="' . esc_attr($correction_post ? absint(get_post_meta($correction_id, '_abhsp_target_id', true)) : ($edit_post ? $edit_post->ID : 0)) . '"><input type="hidden" name="resubmission_id" value="' . esc_attr($correction_post ? $correction_id : 0) . '"><div class="abhsp-wizard-title"><div><p class="abhsp-eyebrow">INHALTSPFLEGE</p><h3>' . esc_html($form_title) . '</h3><p>' . esc_html($form_intro) . '</p></div>';
-        if ($edit_post) echo '<a class="abhsp-text-link" href="' . esc_url(remove_query_arg(array('abhsp_edit','abhsp_sent'), get_permalink())) . '">Abbrechen</a>';
+        echo '<a class="abhsp-text-link" href="'.esc_url(abhsp_pc_url($scope,$admin,array('abpc_view'=>'overview'))).'">Abbrechen</a>';
         echo '</div><div class="abhsp-progress" aria-live="polite"><div class="abhsp-progress-track"><span class="abhsp-progress-fill"></span></div><p class="abhsp-progress-label">Schritt 1 von 3 · Inhalt auswählen</p></div>';
         echo '<div class="abhsp-wizard-step" data-step-panel="1"><h3>Was möchten Sie einstellen?</h3><p class="abhsp-step-help">Wir zeigen Ihnen anschließend nur die passenden Eingabefelder.</p>';
         if ($correction_post) echo '<input type="hidden" name="abhsp_correction_revision" value="'.esc_attr(abhsp_safety_revision($correction_id)).'">';
@@ -602,7 +557,7 @@ final class ABHSP_Platform {
             foreach(get_posts(array('post_type'=>'abh_manufacturer','post_status'=>'publish','numberposts'=>-1,'orderby'=>'title','order'=>'ASC')) as $m) echo '<option value="'.esc_attr($m->ID).'"'.selected($manufacturer_id,$m->ID,false).'>'.esc_html($m->post_title).'</option>';
             echo '</select></label>';
         }
-        echo '<label class="abhsp-field" for="abhsp_content_type">Inhaltstyp<select id="abhsp_content_type" name="content_type_select" required ' . ($edit_post || $correction_post ? 'disabled' : '') . '><option value="">Bitte auswählen</option><option value="vehicle" ' . selected($type,'vehicle',false) . '>Fahrzeug für den ABH-Fahrzeugfinder</option><option value="news" ' . selected($type,'news',false) . '>Aktuelles für die Hersteller-Sektion</option></select></label><input type="hidden" name="content_type" value="' . esc_attr($type) . '">';
+        echo '<label class="abhsp-field" for="abhsp_content_type">Inhaltstyp<select id="abhsp_content_type" name="content_type_select" required ' . ($edit_post || $correction_post || $new_type ? 'disabled' : '') . '><option value="">Bitte auswählen</option><option value="vehicle" ' . selected($type,'vehicle',false) . '>Fahrzeug für den ABH-Fahrzeugfinder</option><option value="news" ' . selected($type,'news',false) . '>Aktuelles für die Hersteller-Sektion</option></select></label><input type="hidden" name="content_type" value="' . esc_attr($type) . '">';
         echo '<div class="abhsp-form-grid"><div><label class="abhsp-field">Titel<input id="abhsp_title" name="title" required maxlength="120" value="' . esc_attr($prefill['title'] ?? '') . '" placeholder="Zum Beispiel: Kühlfahrzeug auf Basis MAN TGE"><small>Ein klarer Titel hilft Interessenten, Ihr Angebot sofort einzuordnen.</small></label></div><div><label class="abhsp-field">Kurzbeschreibung<textarea id="abhsp_summary" name="summary" rows="3" maxlength="500" required placeholder="Was zeichnet Ihr Angebot oder Ihre Neuigkeit aus?">' . esc_textarea($prefill['summary'] ?? '') . '</textarea><button type="button" class="abhsp-text-button" data-abh-suggest-copy>Textvorschlag erstellen</button><small>Der Vorschlag lässt sich frei bearbeiten und wird nicht automatisch veröffentlicht.</small></div></div></div>';
         echo '<div class="abhsp-wizard-step" data-step-panel="2" hidden><h3>Ergänzen Sie die passenden Informationen</h3><p class="abhsp-step-help">Pflichtangaben sind gekennzeichnet. Nicht zutreffende Felder können Sie überspringen.</p>';
         echo '<fieldset class="abhsp-fieldset abhsp-vehicle-fields" disabled><legend>Fahrzeugdaten</legend><div class="abhsp-form-grid">' . abhsp_attr_fields('portal',$prefill) . '<label class="abhsp-field">Fahrzeugart<input name="vehicle_type" required placeholder="z. B. Kastenwagen, Pritsche"></label><label class="abhsp-field">Aufbauart<input name="body_type" required placeholder="z. B. Kühlkoffer, Regalsystem"></label><label class="abhsp-field">Einsatzbereich<input name="application" required placeholder="z. B. Lebensmittel- oder Pharmalogistik"></label><label class="abhsp-field">Basisfahrzeug<input name="base_vehicle" placeholder="z. B. MAN TGE"></label><label class="abhsp-field">Standort<input name="location" placeholder="Ort oder PLZ"></label><label class="abhsp-field">Nutzlast<input name="payload" placeholder="z. B. 820 kg"></label><label class="abhsp-field">Verfügbarkeit<select name="availability" required><option value="">Bitte auswählen</option><option value="available">Sofort verfügbar</option><option value="on_request">Auf Anfrage</option><option value="preparing">In Vorbereitung</option><option value="reserved">Reserviert</option><option value="sold">Verkauft</option></select></label><div class="abhsp-field"><label for="abhsp_vehicle_image">Fahrzeugbild</label><label class="abhsp-dropzone" data-abh-dropzone><input id="abhsp_vehicle_image" type="file" name="vehicle_image" accept="image/jpeg,image/png,image/webp"><span>Bild hier ablegen oder auswählen</span></label><small>JPG, PNG oder WebP, maximal 10 MB. Querformat empfohlen.</small><div class="abhsp-image-preview" data-abh-image-preview></div></div></div></fieldset>';

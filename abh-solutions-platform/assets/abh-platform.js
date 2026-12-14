@@ -84,7 +84,7 @@
   function applyDraft(form,fields){
     Object.keys(fields||{}).forEach(function(name){
       var field=form.querySelector('select[multiple][name="'+name+'"]')||form.querySelector('[name="'+name+'"]');
-      if(!field||field.type==='file') return;
+      if(!field||field.type==='file'||field.type==='hidden'||(field.disabled&&field.id==='abhsp_content_type')) return;
       if(field.multiple){Array.from(field.options).forEach(function(o){o.selected=Array.isArray(fields[name])&&fields[name].includes(o.value);});}
       else if(field.type==='checkbox') field.checked=!!fields[name];
       else field.value=fields[name]||'';
@@ -162,7 +162,13 @@
       var status=form.querySelector('[data-abh-autosave-status]');if(status)status.textContent='Lokaler Entwurf wurde verworfen.';
     }
   });
+  function portalDestination(){
+    var url=new URL(window.location.href);['abhsp_edit','abhsp_correct','abhsp_sent'].forEach(function(key){url.searchParams.delete(key);});url.searchParams.sort();url.hash='';return url.href;
+  }
   document.addEventListener('DOMContentLoaded',function(){
+    // Alpha 2: the dashboard does not render a wizard after a successful submission.
+    var portal=document.querySelector('.abpc[data-abpc-user]');
+    if(portal){try{var pendingKey='abhsp-submitted-'+portal.getAttribute('data-abpc-user');var submitted=JSON.parse(sessionStorage.getItem(pendingKey)||'null');if(submitted&&new URLSearchParams(window.location.search).get('abhsp_sent')==='1'&&submitted.destination===portalDestination()){localStorage.removeItem(submitted.key);}sessionStorage.removeItem(pendingKey);}catch(error){}}
     document.querySelectorAll('[data-abh-dropzone]').forEach(function(zone){
       ['dragenter','dragover'].forEach(function(name){zone.addEventListener(name,function(event){event.preventDefault();zone.classList.add('is-dragging');});});
       ['dragleave','drop'].forEach(function(name){zone.addEventListener(name,function(event){event.preventDefault();zone.classList.remove('is-dragging');});});
@@ -208,6 +214,7 @@
       if(type){type.focus();type.setCustomValidity('Bitte wählen Sie zuerst Fahrzeug oder Aktuelles aus.');type.reportValidity();}
       return;
     }
+    if(!event.defaultPrevented){try{var portal=form.closest('.abpc[data-abpc-user]');var key=form.getAttribute('data-draft-key');if(portal&&key){window.clearTimeout(form._abhspSaveTimer);saveDraft(form);sessionStorage.setItem('abhsp-submitted-'+portal.getAttribute('data-abpc-user'),JSON.stringify({key:key,destination:portalDestination()}));}}catch(error){}}
   });
 })();
 
