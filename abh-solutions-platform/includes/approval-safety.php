@@ -20,7 +20,7 @@ function abhsp_safety_target($id,$type,$manufacturer_id) {
     return $post && $post->post_type===($type==='vehicle'?'abh_vehicle':'abh_update') && $post->post_status==='publish' && absint(get_post_meta($id,'_abhsp_manufacturer_id',true))===absint($manufacturer_id) ? $post : false;
 }
 function abhsp_safety_partner_allowed($user,$manufacturer_id) {
-    return $user && get_user_meta($user->ID,'_abhsp_access_state',true)!=='suspended' && in_array('abh_partner',(array)$user->roles,true) && !in_array('abh_partner_pending',(array)$user->roles,true) && abhsp_safety_manufacturer_valid($manufacturer_id) && absint(get_user_meta($user->ID,'_abhsp_manufacturer_id',true))===absint($manufacturer_id);
+    return $user && in_array(get_user_meta($user->ID,'_abhsp_access_state',true),array('','approved'),true) && in_array('abh_partner',(array)$user->roles,true) && !in_array('abh_partner_pending',(array)$user->roles,true) && abhsp_safety_manufacturer_valid($manufacturer_id) && absint(get_user_meta($user->ID,'_abhsp_manufacturer_id',true))===absint($manufacturer_id);
 }
 function abhsp_safety_review_open($post) {
     return $post && $post->post_type==='abh_submission' && in_array($post->post_status,array('pending','publish'),true) && get_post_meta($post->ID,'_abhsp_review_state',true)==='pending' && !absint(get_post_meta($post->ID,'_abhsp_published_id',true));
