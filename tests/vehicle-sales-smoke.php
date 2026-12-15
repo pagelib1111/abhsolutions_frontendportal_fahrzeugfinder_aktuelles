@@ -1,6 +1,8 @@
 <?php
 // Isolated tests, no WordPress runtime required.
-define('ABSPATH', __DIR__); $options=array();$meta=array();$schema=array();
+if(PHP_SAPI!=='cli')exit;
+define('ABSPATH', __DIR__);
+function add_action(...$a){} $options=array();$meta=array();$schema=array();
 function get_option($k,$d=false){global $options;return $options[$k]??$d;} function update_option($k,$v,$autoload=null){global $options;$options[$k]=$v;}
 function get_post_meta($id,$k,$single){global $meta;return $meta[$k]??'';} function abhsp_attr_schema(){global $schema;return $schema;} function abhsp_attr_enabled($a,$scope){return !empty($a['active'])&&!empty($a[$scope]);} function abhsp_attr_get($id,$k){return get_post_meta($id,'_abhsp_attr_'.$k,true);} function abhsp_attr_empty($v){return $v===''||$v===array()||$v===null;}
 function esc_html($s){return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}function esc_attr($s){return esc_html($s);} function checked($a,$b,$echo=false){return $a==$b?'checked':'';}
