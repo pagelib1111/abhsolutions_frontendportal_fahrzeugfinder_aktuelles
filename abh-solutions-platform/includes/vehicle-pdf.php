@@ -75,7 +75,7 @@ function abhsp_pdf_build($title,$items,$visual=array()){
 }
 function abhsp_pdf_vehicle_items($p){
     $id=$p->ID;list($status,$status_label)=abhsp_detail_status($id);$items=array(array('status',$status_label==='Auf Anfrage'?'Preis und Verfügbarkeit auf Anfrage':'Preis auf Anfrage | '.$status_label),array('body','Aktualisiert am '.get_the_modified_date('d.m.Y',$id)));
-    $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));$maker=get_post($mid);if(abhsp_maker_public($maker)){$items[]=array('body','Aufbauhersteller: '.$maker->post_title);foreach(array('location'=>'Standort','website'=>'Webseite','contact'=>'Kontakt') as $key=>$label){$v=abhsp_maker_meta($mid,$key);if(is_string($v)&&$v!=='')$items[]=array('body',$label.': '.$v);}}
+    $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));$maker=$mid?get_post($mid):null;$maker_label=abhsp_vehicle_maker_label($id);if($maker_label!=='')$items[]=array('body','Aufbauhersteller: '.$maker_label);if(abhsp_maker_public($maker)){foreach(array('location'=>'Standort','website'=>'Webseite','contact'=>'Kontakt') as $key=>$label){$v=abhsp_maker_meta($mid,$key);if(is_string($v)&&$v!=='')$items[]=array('body',$label.': '.$v);}}
     $summary=get_post_meta($id,'_abhsp_summary',true)?:$p->post_excerpt;if($summary)$items[]=array('body',wp_strip_all_tags(strip_shortcodes($summary)));
     $highlights=abhsp_sales_highlight_values($id);if($highlights){$items[]=array('heading','Auf einen Blick');foreach($highlights as $v)$items[]=array('fact',$v['label'],$v['value']);}
     foreach(abhsp_detail_facts($id) as $group=>$facts){$items[]=array('heading',$group);foreach($facts as $label=>$value)$items[]=array('fact',$label,$value);}
@@ -105,8 +105,7 @@ function abhsp_pdf_comparison_items($ids){
         $items[]=array('heading','Fahrzeug '.$n.' | '.wp_strip_all_tags($p->post_title));
         list($status,$label)=abhsp_detail_status($id);
         $items[]=array('status',$label.' | Preis auf Anfrage');
-        $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));$maker=get_post($mid);
-        if(abhsp_maker_public($maker))$items[]=array('fact','Aufbauhersteller',wp_strip_all_tags($maker->post_title));
+        $maker_label=abhsp_vehicle_maker_label($id);if($maker_label!=='')$items[]=array('fact','Aufbauhersteller',$maker_label);
         $items[]=array('body','Stand: '.get_the_modified_date('d.m.Y',$id));
         $items[]=array('body',get_permalink($id));
         foreach(abhsp_detail_facts($id) as $group=>$facts){$items[]=array('heading',$group);foreach($facts as $label=>$value)$items[]=array('fact',$label,$value);}
@@ -119,6 +118,8 @@ add_action('template_redirect',function(){
     $items=abhsp_pdf_comparison_items($ids);
     if(!$items)wp_die('Die Fahrzeugauswahl ist ungültig oder nicht mehr vollständig öffentlich verfügbar.','ABH Fahrzeugvergleich',array('response'=>404));
     $url=esc_url_raw(add_query_arg(array('abh_selection'=>implode(',',$ids),'abh_selection_mode'=>'compare'),abhsp_finder_archive_url()),array('http','https'));
-    $pdf=abhsp_pdf_build('Ihre Fahrzeugauswahl',$items,array('comparison'=>true,'url'=>$url,'qr_url'=>strlen($url)<=271?$url:abhsp_finder_archive_url()));
+    $logo=absint(get_option('abhsp_pdf_logo_id',0))?:absint(get_theme_mod('custom_logo'));
+    if(!$logo){$theme_logo=get_theme_mod('site_logo');if(is_numeric($theme_logo))$logo=absint($theme_logo);elseif(is_string($theme_logo)&&$theme_logo)$logo=attachment_url_to_postid($theme_logo);}
+    $pdf=abhsp_pdf_build('Ihre Fahrzeugauswahl',$items,array('comparison'=>true,'Logo'=>abhsp_pdf_image($logo),'url'=>$url,'qr_url'=>strlen($url)<=271?$url:abhsp_finder_archive_url()));
     nocache_headers();header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="ABH-Fahrzeugvergleich.pdf"');header('X-Content-Type-Options: nosniff');header('Content-Length: '.strlen($pdf));echo $pdf;exit;
 },1);
