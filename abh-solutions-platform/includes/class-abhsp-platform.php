@@ -1170,16 +1170,16 @@ final class ABHSP_Platform {
         $status_labels = array('available'=>'Sofort verfügbar','on_request'=>'Auf Anfrage','preparing'=>'In Vorbereitung','reserved'=>'Reserviert');
         $filters = array();
         foreach ($labels as $key=>$label) $filters[$key] = $this->finder_param('abh_'.$key);
-        $keyword = $home ? '' : $this->finder_param('abh_q');
+        $keyword = $home ? '' : substr($this->finder_param('abh_q'),0,160);
         $sort = $home ? 'featured' : $this->finder_param('abh_sort','newest');
-        if (!in_array($sort,array('newest','title','featured'),true)) $sort='newest';
-        $query = new WP_Query(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'posts_per_page'=>-1,'no_found_rows'=>true,'ignore_sticky_posts'=>true,'s'=>$keyword,'orderby'=>'date','order'=>'DESC'));
+        if (!in_array($sort,array('newest','title','featured','available'),true)) $sort='newest';
+        $query = new WP_Query(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'posts_per_page'=>-1,'no_found_rows'=>true,'ignore_sticky_posts'=>true,'orderby'=>'date','order'=>'DESC'));
         $options = array_fill_keys(array_keys($labels),array());
         $matches = array();
         foreach ($query->posts as $post) {
             $id=$post->ID;
             $status=get_post_meta($id,'_abhsp_availability',true) ?: 'available';
-            if ($status==='sold') continue;
+            if ($status==='sold' || !abhsp_cx_search_matches($post,$keyword)) continue;
             $values=array(); $misses=array();
             foreach ($labels as $key=>$label) {
                 $value=$key==='availability' ? $status : (string)get_post_meta($id,'_abhsp_'.$key,true);
@@ -1198,6 +1198,7 @@ final class ABHSP_Platform {
             }
             if (!$misses && abhsp_attr_finder_matches($id,$extra_filters)) $matches[]=$post;
         }
+        if ($sort==='available') usort($matches,function($a,$b){return (abhsp_cx_availability_rank($a->ID)<=>abhsp_cx_availability_rank($b->ID)) ?: strcmp($b->post_date,$a->post_date) ?: ($b->ID<=>$a->ID);});
         if ($sort==='title') usort($matches,function($a,$b){return strnatcasecmp($a->post_title,$b->post_title) ?: ($a->ID <=> $b->ID);});
         if ($sort==='featured') usort($matches,function($a,$b){
             $featured=function($p){return get_post_meta($p->ID,'_abhsp_featured',true)==='1' ? 0 : 1;};
@@ -1230,7 +1231,7 @@ final class ABHSP_Platform {
         foreach (array_merge($base_args,$view) as $key=>$value) if (is_scalar($value)) echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
         if($archive && $layout==='list') echo '<input type="hidden" name="abh_layout" value="list">';
         if (!$home) {
-            echo '<div class="abhsp-filter-search"><label><span>Stichwort</span><input type="search" name="abh_q" value="'.esc_attr($keyword).'" placeholder="z. B. MAN TGE, Kühlfahrzeug"></label><label><span>Sortierung</span><select name="abh_sort"><option value="newest" '.selected($sort,'newest',false).'>Neueste zuerst</option><option value="title" '.selected($sort,'title',false).'>Alphabetisch</option><option value="featured" '.selected($sort,'featured',false).'>Empfohlene zuerst</option></select></label></div>';
+            echo '<div class="abhsp-filter-search"><label><span>Stichwort</span><input type="search" name="abh_q" value="'.esc_attr($keyword).'" maxlength="160" placeholder="z. B. MAN TGE, Kühlfahrzeug, Handwerk"></label><label><span>Sortierung</span><select name="abh_sort"><option value="newest" '.selected($sort,'newest',false).'>Neueste zuerst</option><option value="title" '.selected($sort,'title',false).'>Alphabetisch</option><option value="featured" '.selected($sort,'featured',false).'>Empfohlene zuerst</option><option value="available" '.selected($sort,'available',false).'>Sofort verfügbare zuerst</option></select></label></div>';
         }
         $legacy_config=abhsp_attr_legacy_config();$main_labels=$more_labels=array();
         foreach($labels as $key=>$label){if(!empty($legacy_config[$key]['home']))$main_labels[$key]=$label;else $more_labels[$key]=$label;}
@@ -1258,10 +1259,11 @@ final class ABHSP_Platform {
         echo '<div class="abhsp-filter-actions"><button class="abhsp-button" type="submit">Passende Fahrzeuge finden <span aria-hidden="true">→</span></button><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div></form>';
         echo '<div class="abhsp-finder-resultbar"><span class="abhsp-result-count" role="status" aria-live="polite">'.esc_html($total===1?'1 Fahrzeuglösung':$total.' Fahrzeuglösungen').($total>count($shown)?' · '.esc_html((string)count($shown)).' angezeigt':'').'</span><span class="abhsp-finder-loading" hidden role="status">Fahrzeuge werden geladen …</span></div>';
         echo '<div data-abh-results>';
+        if(!$home && isset($labels['availability']))echo abhsp_cx_quick_links($base,$params,$filters['availability']);
         if($archive)echo abhsp_finder_archive_layout_links($layout,array_merge($params,$page>1?array('abh_page'=>$page):array()),$base);
         echo '<div class="abhsp-card-grid'.($archive&&$layout==='list'?' abhsp-archive-list':'').'">';
         foreach ($shown as $post) echo $this->vehicle_card($post->ID,$archive&&$layout==='list');
-        if (!$shown) echo '<div class="abhsp-empty"><h3>Keine passenden Fahrzeuge gefunden</h3><p>Ändern Sie einen Filter oder setzen Sie die Suche zurück.</p><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div>';
+        if (!$shown) echo '<div class="abhsp-empty"><h3>Keine passenden Fahrzeuge gefunden</h3><p>Versuchen Sie einen allgemeineren Suchbegriff, wählen Sie eine andere Aufbauart oder setzen Sie die Filter zurück. Unser Team unterstützt Sie gerne bei der Suche nach einer individuellen Fahrzeuglösung.</p><a data-abh-reset href="'.esc_url($reset).'">Filter zurücksetzen</a></div>';
         echo '</div>';
         if ($home) echo '<div class="abhsp-finder-more"><a class="abhsp-button abhsp-finder-outline" href="'.esc_url($full_url).'">Alle Fahrzeuglösungen entdecken <span aria-hidden="true">→</span></a></div>';
         elseif ($pages>1) {
