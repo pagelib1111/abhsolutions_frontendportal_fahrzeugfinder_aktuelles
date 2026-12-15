@@ -84,3 +84,21 @@ function abhsp_cx_shared_selection(){
     abhsp_cx_assets();
     return '<aside class="abhcx-shared" data-abhcx-shared="'.esc_attr($raw).'" data-abhcx-mode="'.esc_attr($mode).'"><strong>Eine Fahrzeugauswahl wurde mit Ihnen geteilt.</strong><p>Sie können die aktuellen Angebote ansehen, ohne Ihre eigene Merkliste zu verändern.</p><button type="button" class="abhsp-button" data-abhcx-view-shared>Geteilte Auswahl ansehen →</button></aside>';
 }
+
+/** Public manufacturer profile navigation. Respect all existing publication switches. */
+function abhsp_cx_maker_overview($p,$sections){
+    if(!abhsp_maker_public($p))return '';
+    abhsp_cx_assets();
+    $h='<nav class="abhcx-maker-nav" aria-label="Herstellerprofil">';
+    foreach($sections as $id=>$label)$h.='<a href="#'.esc_attr($id).'">'.esc_html($label).'</a>';
+    return $h.'</nav>';
+}
+function abhsp_cx_maker_events($id){
+    if(!abhsp_maker_public(get_post($id))||abhsp_maker_meta($id,'news')!=='1')return array();
+    return array_slice(abhsp_news_posts(array('manufacturer'=>$id,'events'=>1,'period'=>'upcoming')),0,3);
+}
+function abhsp_cx_maker_contact($id){
+    if(!abhsp_maker_public(get_post($id)))return '';
+    $url=abhsp_maker_meta($id,'contact');
+    return $url?esc_url($url,array('http','https')):esc_url(home_url('/kontakt/'));
+}
