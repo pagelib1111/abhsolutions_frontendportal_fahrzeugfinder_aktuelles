@@ -113,3 +113,48 @@ function abhsp_cx_workspace(){
     abhsp_cx_assets();
     return '<section class="abhcx-workspace" data-abhcx-workspace hidden aria-label="Mein Fahrzeug-Cockpit"><header><span>ABH SOLUTIONS</span><h2>Mein Fahrzeug-Cockpit</h2><p>Ihre Fahrzeugrecherche an einem Ort.</p></header><div class="abhcx-workspace-grid"><button type="button" data-abhcx-open="saved"><strong>Meine Merkliste</strong><span data-abhcx-count="saved">0</span> Fahrzeuge</button><button type="button" data-abhcx-open="compare"><strong>Mein Vergleich</strong><span data-abhcx-count="compare">0</span> Fahrzeuge</button></div><div data-abhcx-profile></div><small>Auswahl und Anforderungsprofil bleiben in diesem Browser. Keine Registrierung erforderlich.</small></section>';
 }
+
+/** Beta 2: explainable alternatives, using only released data and explicit availability. */
+function abhsp_cx_similarity_profile($id){
+    $p=array();foreach(array('body_type','application','base_vehicle','vehicle_type') as $k){
+        $v=get_post_meta($id,'_abhsp_'.$k,true);$p[$k]=is_scalar($v)?trim(abhsp_cx_search_normalize($v)):'';
+    }
+    $p['payload']=null;
+    // Use the public facts, not hidden dynamic attributes. Only explicit kg values are comparable.
+    foreach(abhsp_detail_facts($id) as $facts){if(!isset($facts['Nutzlast'])||!is_scalar($facts['Nutzlast']))continue;
+        if(preg_match('/^([0-9]+(?:[.,][0-9]+)?)\s*kg$/iD',trim((string)$facts['Nutzlast']),$m)){
+            $kg=(float)str_replace(',','.',$m[1]);if($kg>0)$p['payload']=$kg;
+        }
+    }
+    return $p;
+}
+function abhsp_cx_similarity($a,$b){
+    $score=0;$reasons=array();$core=false;
+    foreach(array('body_type'=>array(45,'Gleiche Aufbauart'),'application'=>array(35,'Gleicher Einsatzbereich'),'vehicle_type'=>array(10,'Gleiche Fahrzeugart')) as $k=>$rule){
+        if(!empty($a[$k])&&!empty($b[$k])&&$a[$k]===$b[$k]){$score+=$rule[0];$reasons[]=$rule[1];if($k!=='vehicle_type')$core=true;}
+    }
+    if(!$core)return array('score'=>0,'reasons'=>array());
+    if(!empty($a['base_vehicle'])&&!empty($b['base_vehicle'])){
+        if($a['base_vehicle']===$b['base_vehicle']){$score+=10;$reasons[]='Gleiches Basisfahrzeug';}
+        else $reasons[]='Alternative Fahrzeugbasis';
+    }
+    if(!empty($a['payload'])&&!empty($b['payload'])&&abs($a['payload']-$b['payload'])/$a['payload']<=0.15){$score+=15;$reasons[]='Nutzlast innerhalb von 15 %';}
+    return array('score'=>$score,'reasons'=>$reasons);
+}
+function abhsp_cx_alternatives($id){
+    if(!abhsp_detail_public_vehicle(get_post($id)))return array();
+    $profile=abhsp_cx_similarity_profile($id);$criteria=array('relation'=>'OR');
+    foreach(array('body_type','application') as $k){$v=get_post_meta($id,'_abhsp_'.$k,true);if(is_string($v)&&trim($v)!=='')$criteria[]=array('key'=>'_abhsp_'.$k,'value'=>$v);}
+    if(count($criteria)<2)return array();
+    $posts=get_posts(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'numberposts'=>200,'post__not_in'=>array($id),'meta_query'=>$criteria,'orderby'=>'date','order'=>'DESC'));
+    $out=array();$rank=array('available'=>0,'on_request'=>1,'preparing'=>2,'reserved'=>3);
+    foreach($posts as $p){
+        if($p->ID==$id||!abhsp_detail_public_vehicle($p))continue;
+        $status=get_post_meta($p->ID,'_abhsp_availability',true);if(!isset($rank[$status]))continue;
+        $match=abhsp_cx_similarity($profile,abhsp_cx_similarity_profile($p));if(!$match['score'])continue;
+        if($status==='available')$match['reasons'][]='Sofort verfügbar';
+        $out[]=array_merge($match,array('id'=>$p->ID,'rank'=>$rank[$status]));
+    }
+    usort($out,function($a,$b){return ($b['score']<=>$a['score'])?:($a['rank']<=>$b['rank'])?:($b['id']<=>$a['id']);});
+    return array_slice($out,0,3);
+}
