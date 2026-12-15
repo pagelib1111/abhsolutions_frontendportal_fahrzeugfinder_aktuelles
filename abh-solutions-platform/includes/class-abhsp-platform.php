@@ -461,6 +461,9 @@ final class ABHSP_Platform {
             $verified = get_user_meta($user->ID, '_abhsp_email_verified', true) === '1';
             return '<section class="abhsp-shell"><div class="abhsp-notice"><strong>Ihr Partnerzugang ist noch nicht freigeschaltet.</strong><br>' . ($verified ? 'Ihre E-Mail-Adresse ist bestätigt. ABH prüft Ihre Anfrage.' : 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse über den Link in Ihrem Postfach.') . '</div></section>';
         }
+        if (!current_user_can('manage_options') && abhsp_pm_suspended($user->ID)) {
+            return '<section class="abhsp-shell"><div class="abhsp-notice abhsp-notice-error" role="alert"><strong>Ihr Partnerzugang ist derzeit gesperrt.</strong><p>Bitte wenden Sie sich an ABH Solutions, wenn Sie Fragen zu Ihrem Zugang haben.</p><a href="'.esc_url(wp_logout_url($portal_url)).'">Abmelden</a></div></section>';
+        }
         if (!current_user_can('manage_options') && !abhsp_safety_partner_allowed($user,$manufacturer_id)) {
             return '<div class="abhsp-notice abhsp-notice-error">Für dieses Konto ist noch kein Herstellerprofil hinterlegt. Bitte wenden Sie sich an ABH Solutions.</div>';
         }
