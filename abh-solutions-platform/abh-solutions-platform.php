@@ -33,6 +33,7 @@ require_once ABHSP_DIR . 'includes/detail-pages.php';
 require_once ABHSP_DIR . 'includes/qr-local.php';
 require_once ABHSP_DIR . 'includes/vehicle-pdf.php';
 require_once ABHSP_DIR . 'includes/finder-archive.php';
+require_once ABHSP_DIR . 'includes/offer-monitor.php';
 add_action('init', function(){ add_shortcode('abh_monatsangebot', function(){ return abhsp_offer_banner(); }); });
 register_activation_hook(__FILE__, array('ABHSP_Platform', 'activate'));
 add_action('plugins_loaded', array('ABHSP_Platform', 'boot'));
