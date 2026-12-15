@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) exit;
 function abhsp_cx_assets() {
     wp_enqueue_style('abhsp-customer',ABHSP_URL.'assets/customer-experience.css',array(),ABHSP_VERSION);
     wp_enqueue_script('abhsp-customer',ABHSP_URL.'assets/customer-experience.js',array(),ABHSP_VERSION,true);
-    wp_localize_script('abhsp-customer','abhspCX',array('endpoint'=>rest_url('abhsp/v1/vehicles/compare'),'finder'=>abhsp_finder_archive_url()));
+    wp_localize_script('abhsp-customer','abhspCX',array('endpoint'=>rest_url('abhsp/v1/vehicles/compare'),'finder'=>abhsp_finder_archive_url(),'profile'=>function_exists('abhsp_advisor_catalog')?abhsp_advisor_catalog():array()));
 }
 function abhsp_cx_actions($id) {
     if(get_post_status($id)!=='publish'||get_post_type($id)!=='abh_vehicle'||get_post_field('post_password',$id)!=='')return '';
@@ -107,3 +107,9 @@ function abhsp_cx_maker_contact($id){
 add_filter('abhsa_customer_experience',function($value){
     return array('finder'=>abhsp_finder_archive_url(),'makers'=>home_url('/aufbauhersteller/'));
 });
+
+/** Beta 2: anonymous personal workspace; no server-side customer record. */
+function abhsp_cx_workspace(){
+    abhsp_cx_assets();
+    return '<section class="abhcx-workspace" data-abhcx-workspace hidden aria-label="Mein Fahrzeug-Cockpit"><header><span>ABH SOLUTIONS</span><h2>Mein Fahrzeug-Cockpit</h2><p>Ihre Fahrzeugrecherche an einem Ort.</p></header><div class="abhcx-workspace-grid"><button type="button" data-abhcx-open="saved"><strong>Meine Merkliste</strong><span data-abhcx-count="saved">0</span> Fahrzeuge</button><button type="button" data-abhcx-open="compare"><strong>Mein Vergleich</strong><span data-abhcx-count="compare">0</span> Fahrzeuge</button></div><div data-abhcx-profile></div><small>Auswahl und Anforderungsprofil bleiben in diesem Browser. Keine Registrierung erforderlich.</small></section>';
+}
