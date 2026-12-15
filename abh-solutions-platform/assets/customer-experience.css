@@ -38,3 +38,13 @@
 .abhcx-detail-status:empty{display:none}.abhcx-detail-status{flex-basis:100%}.abhcx-detail-status input{max-width:100%;margin:8px 0}
 .abhsp-sales-detail .abhsp-d-offer .abhcx-actions{margin-bottom:14px}
 @media(max-width:600px){.abhcx-detail-tools{padding:16px}.abhcx-detail-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.abhcx-detail-links .abhcx-toggle{justify-content:center;text-align:center}.abhsp-sales-detail .abhsp-mobile-contact{bottom:calc(12px + env(safe-area-inset-bottom))}body:has(.abhcx-dock:not([hidden])) .abhsp-sales-detail .abhsp-mobile-contact{bottom:calc(80px + env(safe-area-inset-bottom))}}
+
+/* Manufacturer competence centres. */
+.abhsp-d-makerprofile .abhcx-maker-nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 30px;padding:12px 0;border-bottom:1px solid #d5e0eb}
+.abhcx-maker-nav a{padding:10px 15px;border-radius:8px;border:1px solid #d5e0eb;color:#183852;background:#fff;font-size:14px;font-weight:600}
+.abhcx-maker-nav a:hover,.abhcx-maker-nav a:focus-visible{background:#e8f3fc;border-color:#005eab;color:#005eab}
+.abhsp-d-makerprofile [id^="abh-maker-"]{scroll-margin-top:120px}
+.abhcx-maker-cta{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(20px,4vw,36px);margin:32px 0;background:#102544;color:#fff;border-radius:14px}
+.abhcx-maker-cta h2,.abhcx-maker-cta .abhsp-d-kicker{color:#fff}.abhcx-maker-cta p{color:#dbeafe;margin:0}.abhcx-maker-cta .abhsp-button{flex-shrink:0;margin:0}
+.abhcx-service-actions,.abhcx-shared{display:flex;flex-wrap:wrap;gap:10px;padding:16px;margin:0 0 18px;background:#f5f8fb;border:1px solid #d5e0eb;border-radius:10px;align-items:center}.abhcx-service-actions a{display:inline-flex;align-items:center}.abhcx-shared strong,.abhcx-shared p{flex-basis:100%;margin:0}
+@media(max-width:600px){.abhcx-maker-cta{align-items:flex-start;flex-direction:column}.abhcx-maker-nav a{font-size:12px;padding:8px 10px}.abhcx-maker-cta .abhsp-button{width:100%;text-align:center}}
