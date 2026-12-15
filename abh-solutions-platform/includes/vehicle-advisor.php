@@ -56,8 +56,7 @@ function abhsp_advisor_results($request){
         $status=get_post_meta($post->ID,'_abhsp_availability',true)?:'available';if($status==='sold')continue;
         $match=abhsp_advisor_match($post,$answers);
         if($match['unmatched'])continue;
-        $mid=absint(get_post_meta($post->ID,'_abhsp_manufacturer_id',true));$maker=get_post($mid);
-        $results[]=array_merge($match,array('id'=>$post->ID,'title'=>wp_strip_all_tags($post->post_title),'url'=>get_permalink($post->ID),'image'=>get_the_post_thumbnail_url($post->ID,'medium_large')?:'','manufacturer'=>abhsp_maker_public($maker)?wp_strip_all_tags($maker->post_title):'','status'=>$labels[$status]??'Auf Anfrage'));
+        $results[]=array_merge($match,array('id'=>$post->ID,'title'=>wp_strip_all_tags($post->post_title),'url'=>get_permalink($post->ID),'image'=>get_the_post_thumbnail_url($post->ID,'medium_large')?:'','manufacturer'=>abhsp_vehicle_maker_label($post->ID),'status'=>$labels[$status]??'Auf Anfrage'));
     }
     usort($results,function($a,$b){return ($b['score']<=>$a['score'])?:($b['id']<=>$a['id']);});
     $response=rest_ensure_response(array('total'=>count($results),'vehicles'=>array_slice($results,0,6)));$response->header('Cache-Control','no-store');return $response;
