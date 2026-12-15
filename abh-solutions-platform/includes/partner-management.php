@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 /** Alpha 4: administrator-only account management; existing partner roles and ownership remain authoritative. */
 function abhsp_pm_manageable($user) {
-    return $user instanceof WP_User && count($user->roles) === 1 && in_array('abh_partner', $user->roles, true);
+    return $user instanceof WP_User && count((array)$user->roles) === 1 && in_array('abh_partner', $user->roles, true);
 }
 /** Capability boundaries: account administration stays separate from content review. */
 function abhsp_pm_can_manage() {
@@ -19,7 +19,7 @@ function abhsp_pm_page() {
     if (!abhsp_pm_can_manage()) wp_die('Keine Berechtigung.', '', array('response'=>403));
     $makers = get_posts(array('post_type'=>'abh_manufacturer','post_status'=>'publish','numberposts'=>-1,'orderby'=>'title','order'=>'ASC'));
     $maker = absint($_GET['manufacturer'] ?? 0);
-    $page = max(1, absint($_GET['paged'] ?? 1));
+    $page = max(1, min(100000, absint($_GET['paged'] ?? 1)));
     $args = array('role'=>'abh_partner','number'=>30,'offset'=>($page-1)*30,'orderby'=>'display_name','order'=>'ASC','count_total'=>true);
     if ($maker) $args['meta_query']=array(array('key'=>'_abhsp_manufacturer_id','value'=>$maker,'compare'=>'='));
     $query=new WP_User_Query($args);
@@ -70,7 +70,7 @@ add_action('admin_post_abhsp_pm_access', function () {
     $user=get_user_by('id',$id);
     $notice='invalid';
     if(abhsp_pm_manageable($user)){
-        if($decision==='suspend' && !abhsp_pm_suspended($id)){
+        if($decision==='suspend' && !abhsp_pm_suspended($id) && in_array(get_user_meta($id,'_abhsp_access_state',true),array('','approved'),true)){
             update_user_meta($id,'_abhsp_pm_previous_state',get_user_meta($id,'_abhsp_access_state',true));
             update_user_meta($id,'_abhsp_access_state','suspended');
             WP_Session_Tokens::get_instance($id)->destroy_all();
@@ -103,9 +103,11 @@ add_action('admin_post_abhsp_pm_invite',function(){
     $email=sanitize_email(wp_unslash($_POST['email']??''));
     $mid=absint($_POST['manufacturer']??0);
     $url=admin_url('admin.php?page=abhsp-partner-management');
-    if(!$name||!is_email($email)||!abhsp_safety_manufacturer_valid($mid)||!get_role('abh_partner_pending')) wp_die('Bitte gültige Angaben machen.');
+    if(!$name||strlen($name)>480||strlen($email)>190||!is_email($email)||!abhsp_safety_manufacturer_valid($mid)||!get_role('abh_partner_pending')) wp_die('Bitte gültige Angaben machen.');
     if(email_exists($email)){wp_safe_redirect(add_query_arg('pm_notice','exists',$url));exit;}
     $login='abh-'.strtolower(wp_generate_password(20,false,false));
+    $lock=abhsp_safety_lock('invite',hash('sha256',strtolower($email)));
+    if(email_exists($email)){$lock->release();wp_safe_redirect(add_query_arg('pm_notice','exists',$url));exit;}
     $id=wp_insert_user(array('user_login'=>$login,'user_pass'=>wp_generate_password(40,true,true),'user_email'=>$email,'display_name'=>$name,'role'=>'abh_partner_pending'));
     if(is_wp_error($id)) wp_die('Einladung konnte nicht angelegt werden.');
     update_user_meta($id,'_abhsp_manufacturer_id',$mid);
@@ -118,6 +120,7 @@ add_action('admin_post_abhsp_pm_invite',function(){
     update_user_meta($id,'_abhsp_email_token_expires',time()+DAY_IN_SECONDS);
     $verify=add_query_arg(array('action'=>'abhsp_verify_partner','uid'=>$id,'token'=>$token),admin_url('admin-post.php'));
     $body='<div style="font-family:Arial,sans-serif;color:#14233f;max-width:640px"><div style="background:#005eab;color:white;padding:20px"><strong>ABH SOLUTIONS · PARTNERPORTAL</strong></div><div style="padding:24px;border:1px solid #e3e9f0"><h2>Ihre Einladung zum Partnerportal</h2><p>Guten Tag '.esc_html($name).',</p><p>ABH Solutions hat Sie eingeladen, das Partnerportal für <strong>'.esc_html(get_the_title($mid)).'</strong> zu nutzen.</p><p><a href="'.esc_url($verify).'" style="display:inline-block;background:#005eab;color:white;padding:12px 18px">E-Mail-Adresse bestätigen</a></p><p>Der Link ist 24 Stunden gültig. Nach Bestätigung und Freigabe erhalten Sie Ihre Zugangsinformationen.</p></div></div>';
+    $lock->release();
     $sent=wp_mail($email,'Ihre Einladung zum ABH Partnerportal',$body,array('Content-Type: text/html; charset=UTF-8'));
     wp_safe_redirect(add_query_arg('pm_notice',$sent?'invited':'mail_failed',$url));exit;
 });
