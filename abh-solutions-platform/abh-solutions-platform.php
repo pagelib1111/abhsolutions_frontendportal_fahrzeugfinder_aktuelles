@@ -16,6 +16,7 @@ define('ABHSP_DIR', plugin_dir_path(__FILE__));
 define('ABHSP_URL', plugin_dir_url(__FILE__));
 
 require_once ABHSP_DIR . 'includes/approval-safety.php';
+require_once ABHSP_DIR . 'includes/partner-management.php';
 require_once ABHSP_DIR . 'includes/wizard-media.php';
 require_once ABHSP_DIR . 'includes/partner-center.php';
 require_once ABHSP_DIR . 'includes/class-abhsp-platform.php';
