@@ -20,10 +20,15 @@ function abhsp_pm_page() {
     if ($maker) $args['meta_query']=array(array('key'=>'_abhsp_manufacturer_id','value'=>$maker,'compare'=>'='));
     $query=new WP_User_Query($args);
     $url=admin_url('admin.php?page=abhsp-partner-management');
-    $messages=array('suspended'=>'Partnerzugang gesperrt.','reactivated'=>'Partnerzugang reaktiviert.','invalid'=>'Aktion nicht zulässig oder Zugang bereits geändert.','busy'=>'Der Zugang wird gerade bearbeitet. Bitte erneut versuchen.');
+    $messages=array('suspended'=>'Partnerzugang gesperrt.','reactivated'=>'Partnerzugang reaktiviert.','invalid'=>'Aktion nicht zulässig oder Zugang bereits geändert.','busy'=>'Der Zugang wird gerade bearbeitet. Bitte erneut versuchen.','invited'=>'Einladung versendet.','mail_failed'=>'Konto angelegt, E-Mail konnte nicht gesendet werden. Bitte Bestätigungslink unter Partnerzugänge erneut senden.','exists'=>'Diese E-Mail-Adresse ist bereits registriert.');
     $notice=sanitize_key($_GET['pm_notice']??'');
     echo '<div class="wrap"><h1>ABH Partnerverwaltung</h1><p>Verwalten Sie die aktiven und gesperrten Mitarbeiterzugänge der Aufbauhersteller. Die Zuordnung zum Unternehmen bleibt bei einer Sperrung erhalten.</p>';
     if(isset($messages[$notice])) echo '<div class="notice notice-info"><p>'.esc_html($messages[$notice]).'</p></div>';
+    echo '<details style="margin:16px 0;padding:16px;background:white;border:1px solid #ccd0d4"><summary><strong>Mitarbeiter einladen</strong></summary><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="abhsp_pm_invite">';
+    wp_nonce_field('abhsp_pm_invite');
+    echo '<p><label>Name <input name="display_name" required maxlength="120"></label> <label>E-Mail <input type="email" name="email" required></label></p><p><label>Unternehmen <select name="manufacturer" required><option value="">Bitte auswählen</option>';
+    foreach($makers as $m) echo '<option value="'.esc_attr($m->ID).'">'.esc_html($m->post_title).'</option>';
+    echo '</select></label></p><p>Die Einladung verwendet die vorhandene E-Mail-Bestätigung und anschließende zentrale Freigabe.</p><button class="button button-primary">Einladung versenden</button></form></details>';
     echo '<p><a class="button" href="'.esc_url(admin_url('admin.php?page=abhsp-partners')).'">Offene Zugangs-Anfragen</a></p><form method="get"><input type="hidden" name="page" value="abhsp-partner-management"><label for="abhsp-pm-maker">Unternehmen </label><select id="abhsp-pm-maker" name="manufacturer"><option value="0">Alle Aufbauhersteller</option>';
     foreach($makers as $m) echo '<option value="'.esc_attr($m->ID).'" '.selected($maker,$m->ID,false).'>'.esc_html($m->post_title).'</option>';
     echo '</select> <button class="button">Filtern</button></form><p>'.esc_html(number_format_i18n($query->get_total())).' Partnerkonten</p><table class="widefat striped"><thead><tr><th>Mitarbeiter</th><th>Unternehmen</th><th>Status</th><th>Aktion</th></tr></thead><tbody>';
@@ -86,3 +91,29 @@ add_filter('wp_authenticate_user',function($user){
     if(abhsp_pm_manageable($user)&&abhsp_pm_suspended($user->ID)) return new WP_Error('abhsp_suspended','Ihr Partnerzugang ist derzeit gesperrt. Bitte wenden Sie sich an ABH Solutions.');
     return $user;
 }, 30);
+
+add_action('admin_post_abhsp_pm_invite',function(){
+    if(!current_user_can('manage_options') || !current_user_can('create_users')) wp_die('Keine Berechtigung.','',array('response'=>403));
+    check_admin_referer('abhsp_pm_invite');
+    $name=sanitize_text_field(wp_unslash($_POST['display_name']??''));
+    $email=sanitize_email(wp_unslash($_POST['email']??''));
+    $mid=absint($_POST['manufacturer']??0);
+    $url=admin_url('admin.php?page=abhsp-partner-management');
+    if(!$name||!is_email($email)||!abhsp_safety_manufacturer_valid($mid)||!get_role('abh_partner_pending')) wp_die('Bitte gültige Angaben machen.');
+    if(email_exists($email)){wp_safe_redirect(add_query_arg('pm_notice','exists',$url));exit;}
+    $login='abh-'.strtolower(wp_generate_password(20,false,false));
+    $id=wp_insert_user(array('user_login'=>$login,'user_pass'=>wp_generate_password(40,true,true),'user_email'=>$email,'display_name'=>$name,'role'=>'abh_partner_pending'));
+    if(is_wp_error($id)) wp_die('Einladung konnte nicht angelegt werden.');
+    update_user_meta($id,'_abhsp_manufacturer_id',$mid);
+    update_user_meta($id,'_abhsp_contact_name',$name);
+    update_user_meta($id,'_abhsp_email_verified','0');
+    update_user_meta($id,'_abhsp_access_state','email_pending');
+    update_user_meta($id,'_abhsp_pm_invited_by',get_current_user_id());
+    $token=wp_generate_password(40,false,false);
+    update_user_meta($id,'_abhsp_email_token_hash',wp_hash($token,'abhsp_partner_email'));
+    update_user_meta($id,'_abhsp_email_token_expires',time()+DAY_IN_SECONDS);
+    $verify=add_query_arg(array('action'=>'abhsp_verify_partner','uid'=>$id,'token'=>$token),admin_url('admin-post.php'));
+    $body='<div style="font-family:Arial,sans-serif;color:#14233f;max-width:640px"><div style="background:#005eab;color:white;padding:20px"><strong>ABH SOLUTIONS · PARTNERPORTAL</strong></div><div style="padding:24px;border:1px solid #e3e9f0"><h2>Ihre Einladung zum Partnerportal</h2><p>Guten Tag '.esc_html($name).',</p><p>ABH Solutions hat Sie eingeladen, das Partnerportal für <strong>'.esc_html(get_the_title($mid)).'</strong> zu nutzen.</p><p><a href="'.esc_url($verify).'" style="display:inline-block;background:#005eab;color:white;padding:12px 18px">E-Mail-Adresse bestätigen</a></p><p>Der Link ist 24 Stunden gültig. Nach Bestätigung und Freigabe erhalten Sie Ihre Zugangsinformationen.</p></div></div>';
+    $sent=wp_mail($email,'Ihre Einladung zum ABH Partnerportal',$body,array('Content-Type: text/html; charset=UTF-8'));
+    wp_safe_redirect(add_query_arg('pm_notice',$sent?'invited':'mail_failed',$url));exit;
+});
