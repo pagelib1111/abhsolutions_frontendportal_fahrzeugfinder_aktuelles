@@ -3,6 +3,18 @@
 defined('ABSPATH') || exit;
 function abhsp_maker_meta($id,$key){return get_post_meta($id,'_abhsp_public_'.$key,true);}
 function abhsp_maker_public($p){return $p && $p->post_type==='abh_manufacturer' && $p->post_status==='publish' && !$p->post_password && abhsp_maker_meta($p->ID,'enabled')==='1';}
+/** Name of a published, unprotected maker associated with a published public vehicle.
+ * Profile, logo, contact fields and navigation remain subject to abhsp_maker_public().
+ */
+function abhsp_vehicle_maker_label($vehicle_id){
+    $vid=absint($vehicle_id);if(!$vid)return '';
+    $vehicle=get_post($vid);
+    if(!$vehicle||$vehicle->post_type!=='abh_vehicle'||$vehicle->post_status!=='publish'||$vehicle->post_password)return '';
+    $mid=absint(get_post_meta($vid,'_abhsp_manufacturer_id',true));if(!$mid)return '';
+    $maker=get_post($mid);
+    if(!$maker||$maker->post_type!=='abh_manufacturer'||$maker->post_status!=='publish'||$maker->post_password)return '';
+    return trim(wp_strip_all_tags($maker->post_title));
+}
 function abhsp_maker_url($id,$base=''){return add_query_arg('abh_hersteller',absint($id),$base?:home_url('/aufbauhersteller/'));}
 function abhsp_maker_fields($id){
  echo '<div class="abhsp-admin-fields"><h3>Öffentliches Herstellerprofil</h3><p class="description">Nur die ausdrücklich freigegebenen öffentlichen Felder erscheinen auf der Webseite. Interne Anfragen-E-Mail und interne Beschreibung bleiben privat.</p><input type="hidden" name="abhmaker_present" value="1">';
