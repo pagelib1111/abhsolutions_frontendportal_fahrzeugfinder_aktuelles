@@ -1228,6 +1228,7 @@ final class ABHSP_Platform {
         echo '<section class="abhsp-shell abhsp-finder abhsp-finder-v6'.($home?' abhsp-finder-home':'').($archive?' abhsp-finder-archive':'').'" data-abh-finder>';
         if($archive) echo abhsp_finder_archive_header($filters['manufacturer_id']??'');
         else echo '<div class="abhsp-finder-heading"><div><span class="abhsp-finder-line" aria-hidden="true"></span><h2>'.esc_html($heading).'</h2><p>'.esc_html($intro).'</p></div></div>';
+        if(!$home)echo abhsp_cx_shared_selection();
         echo '<form class="abhsp-filter" method="get" action="'.esc_url($base).'" data-abh-filter>';
         foreach (array_merge($base_args,$view) as $key=>$value) if (is_scalar($value)) echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
         if($archive && $layout==='list') echo '<input type="hidden" name="abh_layout" value="list">';
