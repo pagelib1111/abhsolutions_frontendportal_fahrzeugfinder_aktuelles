@@ -25,10 +25,9 @@ function abhsp_cx_public_vehicles($request) {
     foreach($ids as $id){
         $p=get_post($id);
         if(!$p||$p->post_type!=='abh_vehicle'||$p->post_status!=='publish'||$p->post_password!=='')continue;
-        $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));
         $status=get_post_meta($id,'_abhsp_availability',true);
         $labels=abhsp_safety_availability_labels();
-        $facts=array('Hersteller'=>abhsp_maker_public(get_post($mid))?get_the_title($mid):'','Fahrzeugart'=>get_post_meta($id,'_abhsp_vehicle_type',true),'Aufbau'=>get_post_meta($id,'_abhsp_body_type',true),'Einsatzbereich'=>get_post_meta($id,'_abhsp_application',true),'Basisfahrzeug'=>get_post_meta($id,'_abhsp_base_vehicle',true),'Nutzlast'=>get_post_meta($id,'_abhsp_payload',true),'Standort'=>get_post_meta($id,'_abhsp_location',true),'Verfügbarkeit'=>$labels[$status?:'available']??'Auf Anfrage');
+        $facts=array('Hersteller'=>abhsp_vehicle_maker_label($id),'Fahrzeugart'=>get_post_meta($id,'_abhsp_vehicle_type',true),'Aufbau'=>get_post_meta($id,'_abhsp_body_type',true),'Einsatzbereich'=>get_post_meta($id,'_abhsp_application',true),'Basisfahrzeug'=>get_post_meta($id,'_abhsp_base_vehicle',true),'Nutzlast'=>get_post_meta($id,'_abhsp_payload',true),'Standort'=>get_post_meta($id,'_abhsp_location',true),'Verfügbarkeit'=>$labels[$status?:'available']??'Auf Anfrage');
         $result[]=array('id'=>$id,'title'=>wp_strip_all_tags(get_the_title($id)),'url'=>get_permalink($id),'image'=>get_the_post_thumbnail_url($id,'medium_large')?:'','facts'=>array_map(function($v){return is_scalar($v)?wp_strip_all_tags((string)$v):'';},$facts));
     }
     $response=rest_ensure_response($result);$response->header('Cache-Control','no-store');return $response;
@@ -46,8 +45,7 @@ function abhsp_cx_search_matches($post,$keyword) {
     foreach(array('vehicle_type','body_type','application','base_vehicle','payload','location','summary') as $key){
         $v=get_post_meta($id,'_abhsp_'.$key,true);if(is_scalar($v))$parts[]=$v;
     }
-    $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));
-    $maker=get_post($mid);if(abhsp_maker_public($maker))$parts[]=$maker->post_title;
+    $maker_label=abhsp_vehicle_maker_label($id);if($maker_label!=='')$parts[]=$maker_label;
     $hay=abhsp_cx_search_normalize(implode(' ',$parts));
     $terms=preg_split('/\s+/u',trim(abhsp_cx_search_normalize($keyword)),-1,PREG_SPLIT_NO_EMPTY);
     foreach((array)$terms as $term)if(strpos($hay,$term)===false)return false;
