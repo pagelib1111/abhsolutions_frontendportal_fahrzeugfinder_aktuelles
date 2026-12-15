@@ -14,3 +14,18 @@
 .abpc .abhw-review-media{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}.abpc .abhw-review-media img:first-child{grid-column:auto;aspect-ratio:4/3}.abpc .abhw-review-media img.abhw-review-main{grid-column:span 2;grid-row:span 2;aspect-ratio:16/9;max-height:300px}.abpc .abhw-review-media img.abhw-review-main:only-child{grid-column:1/-1;max-width:620px}.abpc .abhw-review-media p{grid-column:1/-1}.abpc .abhw-confirm .abhsp-check{display:flex;align-items:flex-start;gap:11px;padding:12px;background:#fff;border:1px solid #d5e0ea;border-radius:8px}.abpc .abhw-confirm .abhsp-check input{flex:0 0 17px;margin:2px 0 0}.abpc .abhw-confirm .abhw-choice-copy{display:block;min-width:0;font-size:13px;font-weight:400}.abpc .abhw-choice-copy strong{display:block;color:#0c243b;font-size:13px;font-weight:700;line-height:1.45}.abpc .abhw-choice-copy small{display:block;font-size:12px;color:#475569;line-height:1.45;margin-top:3px}.abpc .abhsp-wizard:not([data-type=vehicle]) .abhsp-feature-home,.abpc .abhsp-wizard:not([data-type=vehicle]) .abhsp-monthly-offer{display:none!important}
 @media(max-width:768px){.abpc .abhw-review-media{grid-template-columns:repeat(2,minmax(0,1fr))}.abpc .abhw-review-media img.abhw-review-main{grid-column:1/-1;grid-row:auto;max-height:250px}}
 .abpc .abhw-existing,.abpc .abhw-gallery-preview{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}.abpc .abhw-existing-card img,.abpc .abhw-upload-tile img{max-height:150px;object-fit:contain;background:#f5f7fa}.abpc .abhsp-dropzone input[type=file]::file-selector-button{border:0;background:#0066cc;color:#fff;padding:6px 9px;border-radius:5px;margin-right:8px;cursor:pointer;font:inherit}.abpc .abhsp-dropzone input[type=file]::-webkit-file-upload-button{border:0;background:#0066cc;color:#fff;padding:6px 9px;border-radius:5px;margin-right:8px;cursor:pointer;font:inherit}
+
+
+/* Alpha 3.1: isolate wizard grid from Flatsome form sizing. */
+.abpc .abhsp-wizard .abhsp-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;min-width:0;margin:12px 0 0}
+.abpc .abhsp-wizard .abhsp-form-grid>*{min-width:0;max-width:100%;margin:0;float:none}
+.abpc .abhsp-wizard .abhsp-fieldset{display:block;box-sizing:border-box;min-inline-size:0;max-width:100%}
+.abpc .abhsp-wizard label.abhsp-field{display:flex;flex-direction:column;align-items:stretch;gap:7px;line-height:1.45;overflow-wrap:anywhere}
+.abpc .abhsp-wizard .abhsp-field input:not([type=checkbox]):not([type=hidden]),.abpc .abhsp-wizard .abhsp-field select,.abpc .abhsp-wizard .abhsp-field textarea{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;line-height:1.45;height:auto;min-height:46px}
+.abpc .abhsp-wizard .abhsp-field select{padding-right:32px;text-overflow:ellipsis}
+.abpc .abhsp-wizard .abhsp-field textarea{min-height:110px}
+.abpc .abhsp-wizard .abhsp-wide{grid-column:1/-1}
+.abpc .abhw-technical summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;overflow-wrap:anywhere}
+.abpc .abhw-technical summary span{float:none;margin:0}
+.abpc .abhsp-wizard .abhsp-fieldset:disabled,.abpc .abhsp-wizard [hidden]{display:none!important}
+@media(max-width:768px){.abpc .abhsp-wizard .abhsp-form-grid{grid-template-columns:minmax(0,1fr);gap:14px}.abpc .abhsp-wizard .abhsp-wide{grid-column:auto}}
