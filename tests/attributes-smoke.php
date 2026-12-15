@@ -16,7 +16,7 @@ function get_the_title($id){return 'Fahrzeug '.$id;}
 function get_permalink($id){return '/fahrzeug/'.$id;}
 class WP_Query {public $posts;function __construct($args){if($args['post_type']!=='abh_vehicle'||$args['post_status']!=='publish'||$args['has_password']!==false)throw new Exception('query safety');$this->posts=array_map(function($i){return (object)array('ID'=>$i);},array(1,2,3,4,5,6));}}
 require __DIR__.'/../abh-solutions-platform/includes/attributes.php';
-$n=0;function check($b,$msg){global $n;if(!$b)throw new Exception($msg);$n++;}
+$n=0;function check($b,$msg){global $n,$failures;if(!$b){$failures[]=$msg;echo 'FAIL '.$msg.PHP_EOL;return;}$n++;echo 'PASS '.$msg.PHP_EOL;}
 function definition($type,$label,$choices=array(),$extra=array()){return array_merge(array('type'=>$type,'label'=>$label,'choices'=>$choices,'unit'=>'','group'=>'Technik','order'=>10,'active'=>1,'required'=>0,'admin'=>1,'portal'=>1,'finder'=>1,'home'=>0,'detail'=>1,'wizard'=>1,'nutzi'=>1),$extra);}
 check(array_keys(array_filter(abhsp_attr_legacy_config(),function($a){return !empty($a['home']);}))===array('vehicle_type','body_type','application','base_vehicle'),'four primary homepage filters');
 check(abhsp_attr_legacy_labels(true)===abhsp_attr_legacy_labels(false),'secondary legacy filters remain accessible on homepage');
@@ -43,7 +43,8 @@ check(abhsp_attr_finder_matches(1,$filters),'inclusive range and multi');
 check(!abhsp_attr_finder_matches(4,$filters),'outside range');
 check(!abhsp_attr_finder_matches(5,$filters),'unknown not matched');
 check(abhsp_attr_finder_params($filters)===array('abh_x_equipment'=>'Kamera','abh_xmin_weight'=>'3000','abh_xmax_weight'=>'3500','abh_x_tachograph'=>'no')||count(abhsp_attr_finder_params($filters))===4,'filter query roundtrip');
-check(array_keys(abhsp_attr_finder_filters(true,array()))===array('weight'),'home scope');
+check(array_keys(abhsp_attr_finder_filters(true,array()))===array_keys(abhsp_attr_finder_filters(false,array())),'advanced filters accessible on homepage');
+check(!isset(abhsp_attr_finder_filters(true,array())['private'])&&!isset(abhsp_attr_finder_filters(true,array())['hidden']),'private and inactive filters excluded');
 check(strpos(abhsp_attr_finder_html($filters,array((object)array('ID'=>1))),'abh_xmin_weight')!==false,'range control name');
 check(strpos(abhsp_attr_detail(1),'3500 kg')!==false&&strpos(abhsp_attr_detail(1),'secret')===false,'detail scope and unit');
 check(strpos(abhsp_attr_fields('portal',abhsp_attr_prefill(1)),'multiple')!==false,'portal multi input');
@@ -60,4 +61,4 @@ $GLOBALS['opts']['abhsp_attribute_schema_v1']['weight']['active']=0;
 check(!isset(abhsp_core_attribute_schema('wizard')['weight'])&&abhsp_attr_get(1,'weight')==='0','deactivation retains stored value');
 $GLOBALS['opts']['abhsp_attribute_schema_v1']['weight']['active']=1;
 check(abhsp_attr_get(1,'weight')==='0','reactivation restores');
-echo "$n isolated contract checks passed\n";
+echo "$n isolated contract checks passed\n";if(!empty($failures))exit(1);
