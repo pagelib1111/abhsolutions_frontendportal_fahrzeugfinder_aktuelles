@@ -26,6 +26,7 @@ require_once ABHSP_DIR . 'includes/manufacturers.php';
 require_once ABHSP_DIR . 'includes/attributes.php';
 require_once ABHSP_DIR . 'includes/advanced-search.php';
 require_once ABHSP_DIR . 'includes/customer-experience.php';
+require_once ABHSP_DIR . 'includes/vehicle-advisor.php';
 require_once ABHSP_DIR . 'includes/vehicle-sales.php';
 require_once ABHSP_DIR . 'includes/inquiry-mail.php';
 require_once ABHSP_DIR . 'includes/detail-pages.php';
