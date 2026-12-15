@@ -5,6 +5,10 @@ if (!defined('ABSPATH')) exit;
 function abhsp_pm_manageable($user) {
     return $user instanceof WP_User && count($user->roles) === 1 && in_array('abh_partner', $user->roles, true);
 }
+/** Capability boundaries: account administration stays separate from content review. */
+function abhsp_pm_can_manage() {
+    return current_user_can('manage_options') && current_user_can('edit_users');
+}
 function abhsp_pm_suspended($id) {
     return get_user_meta($id, '_abhsp_access_state', true) === 'suspended';
 }
@@ -12,7 +16,7 @@ add_action('admin_menu', function () {
     add_submenu_page('abhsp-dashboard', 'Partnerverwaltung', 'Partnerverwaltung', 'manage_options', 'abhsp-partner-management', 'abhsp_pm_page');
 }, 30);
 function abhsp_pm_page() {
-    if (!current_user_can('manage_options')) wp_die('Keine Berechtigung.', '', array('response'=>403));
+    if (!abhsp_pm_can_manage()) wp_die('Keine Berechtigung.', '', array('response'=>403));
     $makers = get_posts(array('post_type'=>'abh_manufacturer','post_status'=>'publish','numberposts'=>-1,'orderby'=>'title','order'=>'ASC'));
     $maker = absint($_GET['manufacturer'] ?? 0);
     $page = max(1, absint($_GET['paged'] ?? 1));
@@ -56,7 +60,7 @@ function abhsp_pm_page() {
     echo '</p></div>';
 }
 add_action('admin_post_abhsp_pm_access', function () {
-    if(!current_user_can('manage_options')) wp_die('Keine Berechtigung.','',array('response'=>403));
+    if(!abhsp_pm_can_manage()) wp_die('Keine Berechtigung.','',array('response'=>403));
     $id=absint($_POST['user_id']??0);
     check_admin_referer('abhsp_pm_access_'.$id);
     if(!$id || $id===get_current_user_id() || is_super_admin($id) || !current_user_can('edit_user',$id)) wp_die('Keine Berechtigung.','',array('response'=>403));
@@ -88,12 +92,12 @@ add_action('admin_post_abhsp_pm_access', function () {
     exit;
 });
 add_filter('wp_authenticate_user',function($user){
-    if(abhsp_pm_manageable($user)&&abhsp_pm_suspended($user->ID)) return new WP_Error('abhsp_suspended','Ihr Partnerzugang ist derzeit gesperrt. Bitte wenden Sie sich an ABH Solutions.');
+    if($user instanceof WP_User && in_array('abh_partner',(array)$user->roles,true) && abhsp_pm_suspended($user->ID)) return new WP_Error('abhsp_suspended','Ihr Partnerzugang ist derzeit gesperrt. Bitte wenden Sie sich an ABH Solutions.');
     return $user;
 }, 30);
 
 add_action('admin_post_abhsp_pm_invite',function(){
-    if(!current_user_can('manage_options') || !current_user_can('create_users')) wp_die('Keine Berechtigung.','',array('response'=>403));
+    if(!abhsp_pm_can_manage() || !current_user_can('create_users')) wp_die('Keine Berechtigung.','',array('response'=>403));
     check_admin_referer('abhsp_pm_invite');
     $name=sanitize_text_field(wp_unslash($_POST['display_name']??''));
     $email=sanitize_email(wp_unslash($_POST['email']??''));
