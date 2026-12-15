@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) exit;
 function abhsp_cx_assets() {
     wp_enqueue_style('abhsp-customer',ABHSP_URL.'assets/customer-experience.css',array(),ABHSP_VERSION);
     wp_enqueue_script('abhsp-customer',ABHSP_URL.'assets/customer-experience.js',array(),ABHSP_VERSION,true);
-    wp_localize_script('abhsp-customer','abhspCX',array('endpoint'=>rest_url('abhsp/v1/vehicles/compare')));
+    wp_localize_script('abhsp-customer','abhspCX',array('endpoint'=>rest_url('abhsp/v1/vehicles/compare'),'finder'=>abhsp_finder_archive_url()));
 }
 function abhsp_cx_actions($id) {
     if(get_post_status($id)!=='publish'||get_post_type($id)!=='abh_vehicle'||post_password_required($id))return '';
@@ -73,4 +73,14 @@ function abhsp_cx_detail_tools($id,$inquire){
     abhsp_cx_assets();
     $url=get_permalink($id);
     return '<aside class="abhcx-detail-tools" aria-label="Fahrzeugangebot weiterverwenden"><div><strong>Ihre Fahrzeugauswahl</strong><p>Speichern, teilen oder als Datenblatt mitnehmen.</p></div><div class="abhcx-detail-links"><button type="button" class="abhcx-toggle" data-abhcx-share="'.esc_url($url).'">Angebot teilen</button><button type="button" class="abhcx-toggle" data-abhcx-copy="'.esc_url($url).'">Link kopieren</button><a class="abhcx-toggle" href="'.esc_url(add_query_arg('abh_fahrzeug_pdf','1',$url)).'">PDF herunterladen ↓</a>'.($inquire?'<a class="abhcx-toggle" href="#fahrzeuganfrage">Kontakt aufnehmen →</a>':'').'</div><p class="abhcx-detail-status" role="status" data-abhcx-detail-status></p></aside>';
+}
+
+/** Shared selections are explicit URL parameters, never stored on the server. */
+function abhsp_cx_shared_selection(){
+    if(!isset($_GET['abh_selection'])||!is_string($_GET['abh_selection']))return '';
+    $raw=wp_unslash($_GET['abh_selection']);
+    if(strlen($raw)>220||!preg_match('/^[1-9][0-9]*(,[1-9][0-9]*){0,19}$/D',$raw))return '';
+    $mode=isset($_GET['abh_selection_mode'])&&$_GET['abh_selection_mode']==='compare'?'compare':'saved';
+    abhsp_cx_assets();
+    return '<aside class="abhcx-shared" data-abhcx-shared="'.esc_attr($raw).'" data-abhcx-mode="'.esc_attr($mode).'"><strong>Eine Fahrzeugauswahl wurde mit Ihnen geteilt.</strong><p>Sie können die aktuellen Angebote ansehen, ohne Ihre eigene Merkliste zu verändern.</p><button type="button" class="abhsp-button" data-abhcx-view-shared>Geteilte Auswahl ansehen →</button></aside>';
 }
