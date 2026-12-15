@@ -1171,7 +1171,7 @@ final class ABHSP_Platform {
         $status_labels = array('available'=>'Sofort verfügbar','on_request'=>'Auf Anfrage','preparing'=>'In Vorbereitung','reserved'=>'Reserviert');
         $filters = array();
         foreach ($labels as $key=>$label) $filters[$key] = $this->finder_param('abh_'.$key);
-        $keyword = $home ? '' : substr($this->finder_param('abh_q'),0,160);
+        $keyword = $home ? '' : wp_html_excerpt($this->finder_param('abh_q'),160,'');
         $sort = $home ? 'featured' : $this->finder_param('abh_sort','newest');
         if (!in_array($sort,array('newest','title','featured','available'),true)) $sort='newest';
         $query = new WP_Query(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'posts_per_page'=>-1,'no_found_rows'=>true,'ignore_sticky_posts'=>true,'orderby'=>'date','order'=>'DESC'));
