@@ -102,3 +102,8 @@ function abhsp_cx_maker_contact($id){
     $url=abhsp_maker_meta($id,'contact');
     return $url?esc_url($url,array('http','https')):esc_url(home_url('/kontakt/'));
 }
+
+/** Optional integration contract for the independent Solution Assist plugin. */
+add_filter('abhsa_customer_experience',function($value){
+    return array('finder'=>abhsp_finder_archive_url(),'makers'=>home_url('/aufbauhersteller/'));
+});
