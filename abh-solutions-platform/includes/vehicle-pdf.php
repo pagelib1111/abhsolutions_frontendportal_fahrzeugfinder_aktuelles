@@ -31,7 +31,7 @@ function abhsp_pdf_image_draw($name,$image,$x,$top,$maxw,$maxh){$scale=min($maxw
 function abhsp_pdf_build($title,$items,$visual=array()){
     $rows=array();$fact_index=0;
     foreach(array_merge(array(array('title',$title)),$items) as $item){
-        $style=$item[0];if($style==='pagebreak'){$rows[]=array('pagebreak',0,'');continue;}$size=$style==='title'?21:($style==='heading'||$style==='status'?12:10);
+        $style=$item[0];if($style==='pagebreak'){$rows[]=array('pagebreak',0,'');continue;}$size=$style==='title'?21:(in_array($style,array('heading','vehicle','status'),true)?12:10);
         if($style==='fact'){
             $label=abhsp_pdf_wrap(abhsp_pdf_encoded($item[1]),9,175);$value=abhsp_pdf_wrap(abhsp_pdf_encoded($item[2]),10,310);$count=max(count($label),count($value));
             for($i=0;$i<$count;$i++)$rows[]=array('fact',10,$value[$i]??'',$label[$i]??'',$fact_index%2===0);$fact_index++;continue;
@@ -42,23 +42,35 @@ function abhsp_pdf_build($title,$items,$visual=array()){
     $images=array();$objects=array(1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');$next=5;
     foreach(array('Logo','Vehicle','Maker','Gallery1','Gallery2','Gallery3','Gallery4') as $name){$im=$visual[$name]??null;if(!$im||empty($im['data']))continue;$images[$name]=$next;$objects[$next++]='<< /Type /XObject /Subtype /Image /Width '.(int)$im['w'].' /Height '.(int)$im['h'].' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '.strlen($im['data'])." >>\nstream\n".$im['data']."\nendstream";}
     $pages=array();$stream='';$y=752;$first=true;$url=$visual['url']??'';$image_height=205;
-    $row_height=function($row){return $row[0]==='title'?25:($row[0]==='heading'?25:($row[0]==='status'?21:($row[0]==='fact'?15:13)));};
+    $comparison=!empty($visual['comparison']);$vehicle_context='';
+    // Keep comparison rows legible but tighter than single exposés, so compact fact sheets fit on one page.
+    $fact_height=$comparison?13.5:15;$body_height=$comparison?12:13;$heading_before=$comparison?6:8;$heading_height=$comparison?15:17;$status_height=$comparison?19:21;
+    $row_height=function($row)use($fact_height,$body_height,$heading_before,$heading_height,$status_height){
+        $style=$row[0];return $style==='title'?25:(in_array($style,array('heading','vehicle'),true)?$heading_height+$heading_before:($style==='status'?$status_height:($style==='fact'?$fact_height:($style==='pagebreak'?0:$body_height))));
+    };
     if(isset($images['Vehicle'])){$im=$visual['Vehicle'];$total=0;foreach($rows as $row)$total+=$row_height($row);$height=min(205,505*$im['h']/$im['w']);$overflow=$total+$height+14-647;if($overflow>0&&$overflow<=45&&$height>160)$image_height=max(160,$height-$overflow-2);}
 
-    foreach($rows as $i=>$row){list($style,$size,$line)=$row;if($style==='pagebreak'){if($stream!=='')$pages[]=$stream;$stream='';$y=752;continue;}$height=$style==='title'?25:($style==='heading'?17:($style==='status'?21:($style==='fact'?15:13)));$before=$style==='heading'?8:0;
+    foreach($rows as $i=>$row){list($style,$size,$line)=$row;
+        if($style==='pagebreak'){if($stream!=='')$pages[]=$stream;$stream='';$y=752;$vehicle_context='';continue;}
+        $is_heading=in_array($style,array('heading','vehicle'),true);$before=$is_heading?$heading_before:0;$height=$row_height($row)-$before;
+        if($style==='vehicle'&&preg_match('/^Fahrzeug [0-9]+/',$line,$context_match))$vehicle_context=$context_match[0];
         if($first&&$style!=='title'){if(isset($images['Vehicle'])){$im=$visual['Vehicle'];$stream.=abhsp_pdf_image_draw('Vehicle',$im,45,$y,505,$image_height);$y-=min($image_height,505*$im['h']/$im['w'])+14;}$first=false;}
         $new_section=false;if($style==='heading'&&$line==='Beschreibung'&&$stream!==''){$remaining=0;for($j=$i;$j<count($rows);$j++)$remaining+=$row_height($rows[$j]);$room=$y-105;if($remaining>$room&&$remaining-$room<90&&$remaining<647)$new_section=true;}
-        if($new_section||$y-$height-$before<105||($style==='heading'&&$y-40<105)){$pages[]=$stream;$stream='';$y=752;}
+        $keep_with_next=$is_heading&&isset($rows[$i+1])&&$rows[$i+1][0]!=='pagebreak'?$row_height($rows[$i+1]):0;
+        if($stream!==''&&($new_section||$y-$height-$before-$keep_with_next<105)){
+            $pages[]=$stream;$stream='';$y=752;
+            if($comparison&&$vehicle_context!==''&&$style!=='vehicle'){$stream.=abhsp_pdf_line(abhsp_pdf_encoded($vehicle_context.' | Fortsetzung'),12,45,$y,true,'0 0.4 0.8');$y-=23;}
+        }
         $y-=$before;
         if($style==='fact'){
-            if(!empty($row[4]))$stream.='0.96 0.97 0.98 rg 42 '.($y-4).' 510 15 re f'."\n";
+            if(!empty($row[4]))$stream.='0.96 0.97 0.98 rg 42 '.($y-4).' 510 '.$fact_height.' re f'."\n";
             $stream.=abhsp_pdf_line($row[3],9,49,$y,false,'0.28 0.33 0.41').abhsp_pdf_line($line,10,235,$y,true);
         }else{
-            if($style==='status')$stream.='0.92 0.95 0.98 rg 42 '.($y-5).' 510 21 re f'."\n";
-            $stream.=abhsp_pdf_line($line,$size,45,$y,$style!=='body',$style==='heading'?'0 0.4 0.8':'0.06 0.09 0.16');
+            if($style==='status')$stream.='0.92 0.95 0.98 rg 42 '.($y-5).' 510 '.($status_height-3).' re f'."\n";
+            $stream.=abhsp_pdf_line($line,$size,45,$y,$style!=='body',$is_heading?'0 0.4 0.8':'0.06 0.09 0.16');
         }$y-=$height;
     }
-    $pages[]=$stream;
+    if($stream!=='')$pages[]=$stream;
     $gallery=array();foreach(array('Gallery1','Gallery2','Gallery3','Gallery4') as $name)if(isset($images[$name]))$gallery[]=$name;
     if($gallery){$g=abhsp_pdf_line(abhsp_pdf_encoded('Weitere Fahrzeugansichten'),21,45,742,true);$g.=abhsp_pdf_line(abhsp_pdf_encoded('Originalbilder des veröffentlichten Fahrzeugangebots'),10,45,717,false,'0.28 0.33 0.41');foreach($gallery as $i=>$name){$x=45+($i%2)*260;$top=692-(int)floor($i/2)*275;$g.="0.96 0.97 0.98 rg $x ".($top-235)." 245 235 re f\n";$im=$visual[$name];$scale=min(229/$im['w'],211/$im['h']);$w=$im['w']*$scale;$h=$im['h']*$scale;$g.=sprintf("q %.3F 0 0 %.3F %.3F %.3F cm /%s Do Q\n",$w,$h,$x+(245-$w)/2,$top-(235+$h)/2,$name);$g.=abhsp_pdf_line('Fahrzeugansicht '.($i+2),9,$x,$top-250,false,'0.28 0.33 0.41');}$pages[]=$g;}
     $kids=array();$n=count($pages);$resources='';foreach($images as $name=>$oid)$resources.='/'.$name.' '.$oid.' 0 R ';
@@ -102,7 +114,7 @@ function abhsp_pdf_comparison_items($ids){
     foreach($ids as $id){
         $p=get_post($id);if(!abhsp_detail_public_vehicle($p))return array();
         if($n++)$items[]=array('pagebreak','');
-        $items[]=array('heading','Fahrzeug '.$n.' | '.wp_strip_all_tags($p->post_title));
+        $items[]=array('vehicle','Fahrzeug '.$n.' | '.wp_strip_all_tags($p->post_title));
         list($status,$label)=abhsp_detail_status($id);
         $items[]=array('status',$label.' | Preis auf Anfrage');
         $maker_label=abhsp_vehicle_maker_label($id);if($maker_label!=='')$items[]=array('fact','Aufbauhersteller',$maker_label);
