@@ -69,3 +69,15 @@ function abhsp_advisor_shortcode(){
     return '<section class="abhadv" data-abh-advisor><div class="abhadv-intro"><span class="abhsp-eyebrow">ABH FAHRZEUGBERATER</span><h2>Was muss Ihr Fahrzeug leisten?</h2><p>Vier kurze Fragen führen Sie zu Fahrzeugangeboten, die zu Ihren Angaben passen.</p><button type="button" class="abhsp-button" data-abhadv-start hidden>Fahrzeugberatung starten →</button><noscript><a href="'.esc_url(abhsp_finder_archive_url()).'">Zum Fahrzeugfinder</a></noscript></div><div class="abhadv-panel" hidden></div></section>';
 }
 add_action('init',function(){add_shortcode('abh_fahrzeugberater','abhsp_advisor_shortcode');});
+
+/** Accept only known advisor selections, never arbitrary URL message text. */
+function abhsp_advisor_inquiry_profile(){
+    $lines=array();
+    foreach(abhsp_advisor_catalog() as $key=>$group){
+        $name='abh_need_'.$key;
+        if(!isset($_GET[$name])||!is_string($_GET[$name]))continue;
+        $value=wp_unslash($_GET[$name]);
+        if(isset($group['options'][$value]))$lines[]=$group['label'].' '.$group['options'][$value][0];
+    }
+    return $lines?"Mein Anforderungsprofil:\n".implode("\n",$lines)."\n\nWeitere Wünsche: ":'';
+}
