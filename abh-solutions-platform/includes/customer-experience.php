@@ -1,0 +1,35 @@
+<?php
+/** Beta 1: anonymous, browser-local shortlist and live public vehicle comparison. */
+if (!defined('ABSPATH')) exit;
+function abhsp_cx_assets() {
+    wp_enqueue_style('abhsp-customer',ABHSP_URL.'assets/customer-experience.css',array(),ABHSP_VERSION);
+    wp_enqueue_script('abhsp-customer',ABHSP_URL.'assets/customer-experience.js',array(),ABHSP_VERSION,true);
+    wp_localize_script('abhsp-customer','abhspCX',array('endpoint'=>rest_url('abhsp/v1/vehicles/compare')));
+}
+function abhsp_cx_actions($id) {
+    if(get_post_status($id)!=='publish'||get_post_type($id)!=='abh_vehicle'||post_password_required($id))return '';
+    abhsp_cx_assets();
+    return '<div class="abhcx-actions" data-abhcx-id="'.esc_attr($id).'"><button type="button" class="abhcx-toggle" data-abhcx-save aria-pressed="false"><span aria-hidden="true">♡</span> Merken</button><button type="button" class="abhcx-toggle" data-abhcx-compare aria-pressed="false"><span aria-hidden="true">＋</span> Vergleichen</button></div>';
+}
+add_action('wp_footer',function(){
+    if(!wp_script_is('abhsp-customer','enqueued'))return;
+    echo '<aside class="abhcx-dock" hidden aria-label="Meine Fahrzeugauswahl"><strong>Meine Fahrzeugauswahl</strong><button type="button" data-abhcx-open="saved">Merkliste <span data-abhcx-count="saved">0</span></button><button type="button" data-abhcx-open="compare">Vergleich <span data-abhcx-count="compare">0</span>/3</button><span class="abhcx-sr" role="status" data-abhcx-status></span></aside><dialog class="abhcx-dialog" aria-labelledby="abhcx-heading"><div class="abhcx-dialog-head"><h2 id="abhcx-heading">Meine Fahrzeuge</h2><button type="button" data-abhcx-close aria-label="Schließen">×</button></div><div data-abhcx-content></div><p class="abhcx-note">Ihre Auswahl wird nur in diesem Browser gespeichert. Angaben und Verfügbarkeit können sich ändern.</p></dialog>';
+},15);
+add_action('rest_api_init',function(){
+    register_rest_route('abhsp/v1','/vehicles/compare',array('methods'=>'GET','permission_callback'=>'__return_true','callback'=>'abhsp_cx_public_vehicles','args'=>array('ids'=>array('required'=>true,'type'=>'string','validate_callback'=>function($value){return is_string($value)&&strlen($value)<=220&&preg_match('/^[1-9][0-9]*(,[1-9][0-9]*){0,19}$/D',$value); }))));
+});
+function abhsp_cx_public_vehicles($request) {
+    $ids=array_values(array_unique(array_map('absint',explode(',',(string)$request->get_param('ids')))));
+    if(count($ids)>20)return new WP_Error('abhcx_limit','Zu viele Fahrzeuge.',array('status'=>400));
+    $result=array();
+    foreach($ids as $id){
+        $p=get_post($id);
+        if(!$p||$p->post_type!=='abh_vehicle'||$p->post_status!=='publish'||$p->post_password!=='')continue;
+        $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));
+        $status=get_post_meta($id,'_abhsp_availability',true);
+        $labels=abhsp_safety_availability_labels();
+        $facts=array('Hersteller'=>abhsp_safety_manufacturer_valid($mid)?get_the_title($mid):'','Fahrzeugart'=>get_post_meta($id,'_abhsp_vehicle_type',true),'Aufbau'=>get_post_meta($id,'_abhsp_body_type',true),'Einsatzbereich'=>get_post_meta($id,'_abhsp_application',true),'Basisfahrzeug'=>get_post_meta($id,'_abhsp_base_vehicle',true),'Nutzlast'=>get_post_meta($id,'_abhsp_payload',true),'Standort'=>get_post_meta($id,'_abhsp_location',true),'Verfügbarkeit'=>$labels[$status]??'Auf Anfrage');
+        $result[]=array('id'=>$id,'title'=>wp_strip_all_tags(get_the_title($id)),'url'=>get_permalink($id),'image'=>get_the_post_thumbnail_url($id,'medium_large')?:'','facts'=>array_map(function($v){return is_scalar($v)?wp_strip_all_tags((string)$v):'';},$facts));
+    }
+    $response=rest_ensure_response($result);$response->header('Cache-Control','no-store');return $response;
+}
