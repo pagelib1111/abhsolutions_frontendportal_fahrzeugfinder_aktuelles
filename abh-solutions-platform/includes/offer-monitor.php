@@ -1,9 +1,13 @@
 <?php
 /** Beta 2 | Editorial monitoring, read-only by default. */
 defined('ABSPATH') || exit;
+function abhsp_monitor_sanitize_policy($raw){
+    if(!is_array($raw))$raw=array();
+    return array('stale'=>max(7,min(365,is_scalar($raw['stale']??null)?(int)$raw['stale']:60)),'reserved'=>max(1,min(90,is_scalar($raw['reserved']??null)?(int)$raw['reserved']:14)));
+}
 function abhsp_monitor_policy(){
     $raw=get_option('abhsp_monitor_policy',array());if(!is_array($raw))$raw=array();
-    return array('stale'=>max(7,min(365,(int)($raw['stale']??60))),'reserved'=>max(1,min(90,(int)($raw['reserved']??14))));
+    return abhsp_monitor_sanitize_policy($raw);
 }
 function abhsp_monitor_flags($age,$status,$missing,$policy){
     $flags=array();
@@ -25,7 +29,7 @@ function abhsp_monitor_rows($page=1,$limit=50){
         if(!abhsp_detail_gallery_ids($id))$missing[]='Fahrzeugbild';
         $flags=abhsp_monitor_flags($age,$status,$missing,$policy);if(!$flags)continue;
         $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));$maker=get_post($mid);
-        $rows[]=array('id'=>$id,'title'=>$p->post_title,'manufacturer'=>$maker&&$maker->post_type==='abh_manufacturer'?$maker->post_title:'Nicht zugeordnet','age'=>$age,'flags'=>$flags,'status'=>$status);
+        $rows[]=array('id'=>$id,'title'=>$p->post_title,'manufacturer_id'=>$mid,'manufacturer'=>$maker&&$maker->post_type==='abh_manufacturer'?$maker->post_title:'Nicht zugeordnet','age'=>$age,'flags'=>$flags,'status'=>$status);
     }
     return array('rows'=>$rows,'pages'=>max(1,(int)$q->max_num_pages),'page'=>$page);
 }
@@ -38,5 +42,52 @@ function abhsp_monitor_page(){
     if(!$data['rows'])echo '<tr><td colspan="4">Auf dieser Seite besteht kein erkannter Handlungsbedarf.</td></tr>';
     echo '</tbody></table><p>Seite '.esc_html($data['page']).' von '.esc_html($data['pages']).' (Fahrzeugbestand vor Prüfung)</p>';
     foreach(array('Zurück'=>$page-1,'Weiter'=>$page+1) as $label=>$n)if($n>=1&&$n<=$data['pages'])echo '<a class="button" href="'.esc_url(admin_url('admin.php?page=abhsp-offer-monitor&monitor_page='.$n)).'">'.esc_html($label).'</a> ';
+    abhsp_monitor_settings_html($policy);
+    abhsp_monitor_preview_html();
     echo '</div>';
+}
+
+/** Settings are written only after explicit admin POST and nonce validation. */
+add_action('admin_post_abhsp_monitor_settings',function(){
+    if(!current_user_can('manage_options'))wp_die('Keine Berechtigung.', '',array('response'=>403));
+    check_admin_referer('abhsp_monitor_settings');
+    $raw=isset($_POST['policy'])&&is_array($_POST['policy'])?wp_unslash($_POST['policy']):array();
+    update_option('abhsp_monitor_policy',abhsp_monitor_sanitize_policy($raw),false);
+    wp_safe_redirect(admin_url('admin.php?page=abhsp-offer-monitor&monitor_saved=1'));exit;
+});
+function abhsp_monitor_settings_html($policy){
+    if(isset($_GET['monitor_saved'])&&$_GET['monitor_saved']==='1')echo '<div class="notice notice-success inline"><p>Einstellungen gespeichert.</p></div>';
+    echo '<hr><h2>Prüfintervalle</h2><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="abhsp_monitor_settings">';
+    wp_nonce_field('abhsp_monitor_settings');
+    echo '<table class="form-table"><tr><th><label for="abh-monitor-stale">Aktualität (Tage)</label></th><td><input id="abh-monitor-stale" type="number" name="policy[stale]" min="7" max="365" required value="'.esc_attr($policy['stale']).'"></td></tr><tr><th><label for="abh-monitor-reserved">Reservierungen (Tage)</label></th><td><input id="abh-monitor-reserved" type="number" name="policy[reserved]" min="1" max="90" required value="'.esc_attr($policy['reserved']).'"></td></tr></table><button class="button button-primary">Prüfintervalle speichern</button></form>';
+}
+/** Preview only: no recipient resolution from customer inquiry addresses; no mail function. */
+function abhsp_monitor_groups($rows){
+    $groups=array();$unassigned=array();
+    foreach($rows as $r){
+        $mid=(int)($r['manufacturer_id']??0);
+        if($mid<1){$unassigned[]=$r;continue;}
+        if(!isset($groups[$mid]))$groups[$mid]=array('manufacturer'=>$r['manufacturer'],'rows'=>array());
+        $groups[$mid]['rows'][]=$r;
+    }
+    return array('groups'=>$groups,'unassigned'=>$unassigned);
+}
+function abhsp_monitor_digest_text($group){
+    $lines=array('Guten Tag,','','bitte überprüfen Sie die folgenden Fahrzeugangebote im ABH Partnerportal:','');
+    foreach($group['rows'] as $r){$lines[]=wp_strip_all_tags($r['title']).' (Angebot #'.(int)$r['id'].')';foreach($r['flags'] as $flag)$lines[]='- '.wp_strip_all_tags($flag);$lines[]='';}
+    $lines[]='Vielen Dank für Ihre Unterstützung.';$lines[]='Ihr ABH Solutions Team';
+    return implode("\n",$lines);
+}
+function abhsp_monitor_preview_html(){
+    echo '<hr><h2>Herstellererinnerungen – Testmodus</h2><p>Es werden keine E-Mails versendet. Vorschau für maximal 500 veröffentlichte Fahrzeuge. Empfänger werden erst nach ausdrücklicher Einrichtung einer separaten Erinnerungsadresse freigegeben.</p>';
+    if(!isset($_GET['monitor_preview'])||$_GET['monitor_preview']!=='1'){echo '<p><a class="button" href="'.esc_url(admin_url('admin.php?page=abhsp-offer-monitor&monitor_preview=1')).'">Erinnerungsvorschau erstellen</a></p>';return;}
+    $rows=array();$pages=1;for($i=1;$i<=min(5,$pages);$i++){$d=abhsp_monitor_rows($i,100);$pages=$d['pages'];$rows=array_merge($rows,$d['rows']);}
+    if($pages>5)echo '<div class="notice notice-warning inline"><p>Vorschau begrenzt: Nicht alle Angebote wurden geprüft. Kein Versand zulässig.</p></div>';
+    $grouped=abhsp_monitor_groups($rows);
+    if(!$grouped['groups'])echo '<p>Keine herstellerbezogenen Erinnerungen in der Vorschau.</p>';
+    foreach($grouped['groups'] as $mid=>$group){
+        $maker=get_post($mid);if(!$maker||$maker->post_type!=='abh_manufacturer'||$maker->post_status!=='publish'||$maker->post_password!==''){echo '<p>Herstellerzuordnung #'.esc_html($mid).' prüfen.</p>';continue;}
+        echo '<details style="margin:12px 0;padding:12px;border:1px solid #ccd0d4;background:#fff"><summary><strong>'.esc_html($group['manufacturer']).' – '.esc_html(count($group['rows'])).' Angebote</strong></summary><p>Betreff: ABH Solutions | Bitte Fahrzeugangebote prüfen</p><pre style="white-space:pre-wrap">'.esc_html(abhsp_monitor_digest_text($group)).'</pre></details>';
+    }
+    if($grouped['unassigned'])echo '<p>'.esc_html(count($grouped['unassigned'])).' Angebote ohne Herstellerzuordnung. Nur redaktionell prüfen.</p>';
 }
