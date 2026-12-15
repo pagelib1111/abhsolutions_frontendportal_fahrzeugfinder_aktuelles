@@ -1229,6 +1229,8 @@ final class ABHSP_Platform {
         if($archive) echo abhsp_finder_archive_header($filters['manufacturer_id']??'');
         else echo '<div class="abhsp-finder-heading"><div><span class="abhsp-finder-line" aria-hidden="true"></span><h2>'.esc_html($heading).'</h2><p>'.esc_html($intro).'</p></div></div>';
         if(!$home)echo abhsp_cx_shared_selection();
+        if(!$home && $this->finder_param('abh_advisor')==='1')echo abhsp_advisor_shortcode();
+        if(!$home && $this->finder_param('abh_my_selection')==='1')echo '<div class="abhcx-shared"><strong>Meine Fahrzeugauswahl</strong><p>Öffnen Sie Ihre gespeicherten Fahrzeuge oder Ihren Vergleich.</p><button type="button" class="abhsp-button" data-abhcx-open="saved">Merkliste öffnen</button><button type="button" class="abhsp-button" data-abhcx-open="compare">Vergleich öffnen</button></div>';
         echo '<form class="abhsp-filter" method="get" action="'.esc_url($base).'" data-abh-filter>';
         foreach (array_merge($base_args,$view) as $key=>$value) if (is_scalar($value)) echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
         if($archive && $layout==='list') echo '<input type="hidden" name="abh_layout" value="list">';
