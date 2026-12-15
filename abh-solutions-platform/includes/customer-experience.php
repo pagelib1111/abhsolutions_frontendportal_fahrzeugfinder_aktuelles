@@ -65,3 +65,12 @@ function abhsp_cx_quick_links($base,$params,$active) {
     }
     return $html.'</div>';
 }
+
+/** Detail utility strip: real canonical URL, native share, copy and existing PDF route. */
+function abhsp_cx_detail_tools($id,$inquire){
+    $p=get_post($id);
+    if(!$p||$p->post_type!=='abh_vehicle'||$p->post_status!=='publish'||$p->post_password!=='')return '';
+    abhsp_cx_assets();
+    $url=get_permalink($id);
+    return '<aside class="abhcx-detail-tools" aria-label="Fahrzeugangebot weiterverwenden"><div><strong>Ihre Fahrzeugauswahl</strong><p>Speichern, teilen oder als Datenblatt mitnehmen.</p></div><div class="abhcx-detail-links"><button type="button" class="abhcx-toggle" data-abhcx-share="'.esc_url($url).'">Angebot teilen</button><button type="button" class="abhcx-toggle" data-abhcx-copy="'.esc_url($url).'">Link kopieren</button><a class="abhcx-toggle" href="'.esc_url(add_query_arg('abh_fahrzeug_pdf','1',$url)).'">PDF herunterladen ↓</a>'.($inquire?'<a class="abhcx-toggle" href="#fahrzeuganfrage">Kontakt aufnehmen →</a>':'').'</div><p class="abhcx-detail-status" role="status" data-abhcx-detail-status></p></aside>';
+}
