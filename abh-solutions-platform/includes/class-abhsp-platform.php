@@ -1157,6 +1157,7 @@ final class ABHSP_Platform {
 
     public function shortcode_finder($atts) {
         $this->assets();
+        abhsp_cx_assets();
         $atts = shortcode_atts(array('mode'=>'full','limit'=>'','link'=>'','heading'=>'','intro'=>''), $atts, 'abh_fahrzeugfinder');
         $home = $atts['mode'] === 'home' && $this->finder_param('abh_view') !== 'full';
         $limit = $home ? min(6, max(1, absint($atts['limit'] ?: 3))) : min(48, max(1, absint($atts['limit'] ?: 12)));
