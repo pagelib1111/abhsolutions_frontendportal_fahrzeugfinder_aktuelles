@@ -34,7 +34,8 @@ check(abhsp_attr_normalize($s['tachograph'],'no')==='no','explicit no retained')
 check(is_wp_error(abhsp_attr_normalize($s['tachograph'],'0')),'invalid boolean rejected');
 check(is_wp_error(abhsp_attr_collect('portal',array('abhsp_attr_form'=>'1'))),'mandatory absent rejected');
 check(is_wp_error(abhsp_attr_collect('portal',array('abhx_weight'=>''))),'mandatory empty rejected');
-check(abhsp_attr_collect('portal',array())===array(),'old payload retained');
+check(is_wp_error(abhsp_attr_collect('portal',array())),'mandatory portal attribute cannot be bypassed by legacy payload');
+check(abhsp_attr_collect('portal',array(),array(),false)===array(),'explicit non-enforcing legacy read retained');
 check(abhsp_attr_collect('portal',array('abhx_weight'=>'0','abhx_private'=>'secret','abhx_hidden'=>'x'))===array('abhx_weight'=>'0'),'scope and inactive field rejection');
 $GLOBALS['meta']=array(1=>array('_abhsp_availability'=>'available','_abhsp_attr_weight'=>'3500','_abhsp_attr_equipment'=>array('Kamera','Kühlung'),'_abhsp_attr_tachograph'=>'no','_abhsp_attr_drive'=>'Diesel','_abhsp_attr_private'=>'secret','_abhsp_base_vehicle'=>'MAN TGE','_abhsp_payload'=>'820 kg'),2=>array('_abhsp_availability'=>'sold','_abhsp_attr_weight'=>'3500'),3=>array('_abhsp_availability'=>'reserved','_abhsp_attr_weight'=>'3500'),4=>array('_abhsp_availability'=>'available','_abhsp_attr_weight'=>'4200'),5=>array('_abhsp_availability'=>'available'),6=>array('_abhsp_attr_weight'=>'3500'));
 $filters=abhsp_attr_finder_filters(false,array('abh_xmin_weight'=>'3000','abh_xmax_weight'=>'3500','abh_x_equipment'=>'Kamera','abh_x_tachograph'=>'no'));
