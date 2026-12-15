@@ -58,3 +58,16 @@
 
 /* Beta 2 | Explainable alternatives, using existing vehicle cards. */
 .abhcx-alternatives .abhcx-alternative-reasons{padding:14px 18px;border-top:1px solid #d5e0eb;background:#f5f8fb;color:#14233f;font-size:13px;line-height:1.5}.abhcx-alternative-reasons strong{display:block;color:#102544;margin-bottom:6px}.abhcx-alternative-reasons ul{margin:0;padding:0;list-style:none}.abhcx-alternative-reasons li{margin:3px 0;overflow-wrap:anywhere}.abhcx-alternative-reasons li:before{content:'✓';color:#23784e;margin-right:8px}.abhcx-alternatives .abhsp-card{min-width:0;overflow:hidden}.abhcx-alternatives>p{color:#526477;font-size:14px;max-width:760px}
+
+/* RC 1 | Functional mobile safe areas and keyboard scrolling. */
+.abhcx-table-wrap:focus-visible{outline:3px solid #2a83c5;outline-offset:3px}
+.abhcx-dialog{overscroll-behavior:contain}.abhcx-table td,.abhcx-table th{overflow-wrap:anywhere}
+@media(max-width:600px){
+ .abhcx-dock{left:12px;right:12px;transform:none;width:auto;max-width:none;bottom:calc(76px + env(safe-area-inset-bottom));justify-content:center;box-sizing:border-box}
+ .abhcx-dock button{flex:1;min-width:0;white-space:normal;min-height:44px}
+ body:has(.abhcx-dock:not([hidden])) #wrapper{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+ body:has(.abhcx-dock:not([hidden])) .abhsp-sales-detail .abhsp-mobile-contact{bottom:calc(142px + env(safe-area-inset-bottom))}
+ .abhcx-dialog{width:calc(100% - 20px);padding:14px;max-height:calc(100dvh - 24px)}
+ .abhcx-service-actions>*{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .abhcx-table-wrap{touch-action:pan-x pan-y}
+}
