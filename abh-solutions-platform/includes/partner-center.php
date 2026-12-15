@@ -151,6 +151,7 @@ function abhsp_pc_render($scope,$admin,$notice,$wizard_open) {
     }
     echo '</div><nav class="abpc-nav" aria-label="Partner Center Navigation">';
     foreach(array('overview'=>'Übersicht','vehicles'=>'Fahrzeuge','news'=>'Aktuelles','reviews'=>'Freigaben','history'=>'Historie') as $key=>$label)echo '<a'.($view===$key&&!$wizard_open?' aria-current="page"':'').' href="'.esc_url(abhsp_pc_url($scope,$admin,array('abpc_view'=>$key))).'">'.esc_html($label).($key==='reviews'?' <span>'.esc_html($counts['pending']+$counts['changes']).'</span>':'').'</a>';
+    if($admin && current_user_can('manage_options')) echo '<a href="'.esc_url(add_query_arg('manufacturer',$scope,admin_url('admin.php?page=abhsp-partner-management'))).'">Partnerverwaltung</a>';
     echo '</nav>';
     if($wizard_open)return;
     if($view==='overview'){
