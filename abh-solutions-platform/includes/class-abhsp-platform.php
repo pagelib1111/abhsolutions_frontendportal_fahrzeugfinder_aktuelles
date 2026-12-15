@@ -1374,13 +1374,18 @@ final class ABHSP_Platform {
 
     public static function related_vehicle_cards($id) {
         if(!self::$instance || !abhsp_detail_public_vehicle(get_post($id)))return '';
-        $criteria=array('relation'=>'OR');
-        foreach(array('body_type','base_vehicle','application') as $key){$v=get_post_meta($id,'_abhsp_'.$key,true);if($v!=='')$criteria[]=array('key'=>'_abhsp_'.$key,'value'=>$v);}
-        if(count($criteria)<2)return '';
-        $posts=get_posts(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'numberposts'=>3,'post__not_in'=>array($id),'meta_query'=>array('relation'=>'AND',array('key'=>'_abhsp_availability','value'=>'available'),$criteria)));
-        if(!$posts)return '';
-        $h='<section class="abhsp-d-section"><span class="abhsp-d-kicker">Weitere Optionen</span><h2>Ähnliche verfügbare Fahrzeuge</h2><div class="abhsp-card-grid">';
-        foreach($posts as $p)$h.=self::$instance->vehicle_card($p->ID);
+        $matches=abhsp_cx_alternatives($id);
+        if(!$matches)return '';
+        $h='<section class="abhsp-d-section abhcx-alternatives"><span class="abhsp-d-kicker">Weitere Optionen</span><h2>Diese Fahrzeuge könnten ebenfalls passen</h2><p>Empfehlungen anhand der veröffentlichten Fahrzeugdaten. Bitte lassen Sie die technische Eignung individuell bestätigen.</p><div class="abhsp-card-grid">';
+        foreach($matches as $match){
+            $card=self::$instance->vehicle_card($match['id']);
+            $reasons='<div class="abhcx-alternative-reasons"><strong>Warum dieses Fahrzeug?</strong><ul>';
+            foreach($match['reasons'] as $reason)$reasons.='<li>'.esc_html($reason).'</li>';
+            $reasons.='</ul></div>';
+            $pos=strrpos($card,'</article>');
+            if($pos!==false)$card=substr_replace($card,$reasons,$pos,0);
+            $h.=$card;
+        }
         return $h.'</div></section>';
     }
 
