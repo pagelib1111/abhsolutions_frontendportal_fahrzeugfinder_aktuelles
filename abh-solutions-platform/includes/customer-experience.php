@@ -33,3 +33,35 @@ function abhsp_cx_public_vehicles($request) {
     }
     $response=rest_ensure_response($result);$response->header('Cache-Control','no-store');return $response;
 }
+
+
+/** Search public vehicle facts as well as title and description. All terms must match. */
+function abhsp_cx_search_normalize($value) {
+    return strtolower(remove_accents(wp_strip_all_tags((string)$value)));
+}
+function abhsp_cx_search_matches($post,$keyword) {
+    if(trim($keyword)==='')return true;
+    $id=$post->ID;
+    $parts=array($post->post_title,$post->post_content,$post->post_excerpt);
+    foreach(array('vehicle_type','body_type','application','base_vehicle','payload','location','summary') as $key){
+        $v=get_post_meta($id,'_abhsp_'.$key,true);if(is_scalar($v))$parts[]=$v;
+    }
+    $mid=absint(get_post_meta($id,'_abhsp_manufacturer_id',true));
+    $maker=get_post($mid);if($maker&&$maker->post_type==='abh_manufacturer'&&$maker->post_status==='publish'&&$maker->post_password==='')$parts[]=$maker->post_title;
+    $hay=abhsp_cx_search_normalize(implode(' ',$parts));
+    $terms=preg_split('/\s+/u',trim(abhsp_cx_search_normalize($keyword)),-1,PREG_SPLIT_NO_EMPTY);
+    foreach((array)$terms as $term)if(strpos($hay,$term)===false)return false;
+    return true;
+}
+function abhsp_cx_availability_rank($id) {
+    $rank=array('available'=>0,'on_request'=>1,'preparing'=>2,'reserved'=>3);
+    return $rank[get_post_meta($id,'_abhsp_availability',true)?:'available']??4;
+}
+function abhsp_cx_quick_links($base,$params,$active) {
+    $html='<div class="abhcx-quick" aria-label="Schnellauswahl"><span>Verfügbarkeit</span>';
+    foreach(array(''=>'Alle Fahrzeuge','available'=>'Sofort verfügbar','on_request'=>'Auf Anfrage','preparing'=>'In Vorbereitung','reserved'=>'Reserviert') as $value=>$label){
+        $args=$params;unset($args['abh_availability'],$args['abh_page']);if($value!=='')$args['abh_availability']=$value;
+        $html.='<a data-abh-cx-quick href="'.esc_url(add_query_arg($args,$base)).'"'.($active===$value?' aria-current="true"':'').'>'.esc_html($label).'</a>';
+    }
+    return $html.'</div>';
+}
