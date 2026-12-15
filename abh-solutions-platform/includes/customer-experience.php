@@ -151,7 +151,7 @@ function abhsp_cx_alternatives($id){
     foreach($posts as $p){
         if($p->ID==$id||!abhsp_detail_public_vehicle($p))continue;
         $status=get_post_meta($p->ID,'_abhsp_availability',true);if(!isset($rank[$status]))continue;
-        $match=abhsp_cx_similarity($profile,abhsp_cx_similarity_profile($p));if(!$match['score'])continue;
+        $match=abhsp_cx_similarity($profile,abhsp_cx_similarity_profile($p->ID));if(!$match['score'])continue;
         if($status==='available')$match['reasons'][]='Sofort verfügbar';
         $out[]=array_merge($match,array('id'=>$p->ID,'rank'=>$rank[$status]));
     }
