@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict');
+const evaluate=require('../abh-solutions-platform/assets/offer-quality.js');
+const empty={title:'',summary:'',profile:false,base:false,availability:false,location:false,details:'',main:false,gallery:0};
+const full={title:'MAN TGE Werkstattfahrzeug',summary:'a'.repeat(60),profile:true,base:true,availability:true,location:true,details:'b'.repeat(100),main:true,gallery:2};
+let n=0;
+function check(name,fn){fn();n++;console.log('PASS '+name);}
+check('empty offer scores zero',()=>assert.equal(evaluate(empty).score,0));
+check('complete offer scores 100',()=>assert.equal(evaluate(full).score,100));
+check('all weights add to 100',()=>assert.equal(evaluate(full).rules.reduce((s,r)=>s+r[0],0),100));
+check('missing location and gallery scores 85',()=>assert.equal(evaluate({...full,location:false,gallery:0}).score,85));
+check('11 character title does not qualify',()=>assert.equal(evaluate({...empty,title:'x'.repeat(11)}).score,0));
+check('12 character title qualifies',()=>assert.equal(evaluate({...empty,title:'x'.repeat(12)}).score,10));
+check('summary boundary',()=>{assert.equal(evaluate({...empty,summary:'x'.repeat(59)}).score,0);assert.equal(evaluate({...empty,summary:'x'.repeat(60)}).score,15);});
+check('description boundary',()=>{assert.equal(evaluate({...empty,details:'x'.repeat(99)}).score,0);assert.equal(evaluate({...empty,details:'x'.repeat(100)}).score,15);});
+check('one image is insufficient for gallery points',()=>assert.equal(evaluate({...empty,gallery:1}).score,0));
+check('two gallery images qualify',()=>assert.equal(evaluate({...empty,gallery:2}).score,10));
+check('gallery never awards extra points',()=>assert.equal(evaluate({...full,gallery:12}).score,100));
+check('main image independent of gallery',()=>assert.equal(evaluate({...full,main:false}).score,90));
+check('all combinations stay in range',()=>{for(let mask=0;mask<512;mask++){const keys=Object.keys(full);const d={...empty};keys.forEach((k,i)=>{if(mask&(1<<i))d[k]=full[k];});const s=evaluate(d).score;assert.ok(s>=0&&s<=100);}});
+check('step links target only steps 1 to 3',()=>assert.ok(evaluate(full).rules.every(r=>[1,2,3].includes(r[3]))));
+console.log(n+' checks passed.');
