@@ -18,7 +18,8 @@ class WP_Query {public $posts;function __construct($args){if($args['post_type']!
 require __DIR__.'/../abh-solutions-platform/includes/attributes.php';
 $n=0;function check($b,$msg){global $n;if(!$b)throw new Exception($msg);$n++;}
 function definition($type,$label,$choices=array(),$extra=array()){return array_merge(array('type'=>$type,'label'=>$label,'choices'=>$choices,'unit'=>'','group'=>'Technik','order'=>10,'active'=>1,'required'=>0,'admin'=>1,'portal'=>1,'finder'=>1,'home'=>0,'detail'=>1,'wizard'=>1,'nutzi'=>1),$extra);}
-check(array_keys(abhsp_attr_legacy_labels(true))===array('vehicle_type','body_type','application','base_vehicle'),'legacy homepage defaults');
+check(array_keys(array_filter(abhsp_attr_legacy_config(),function($a){return !empty($a['home']);}))===array('vehicle_type','body_type','application','base_vehicle'),'four primary homepage filters');
+check(abhsp_attr_legacy_labels(true)===abhsp_attr_legacy_labels(false),'secondary legacy filters remain accessible on homepage');
 check(count(abhsp_attr_legacy_labels(false))===7,'legacy full defaults');
 check(abhsp_attr_schema()===array(),'non-destructive default');
 $GLOBALS['opts']['abhsp_attribute_schema_v1']=array('weight'=>definition('number','Gewicht',array(),array('unit'=>'kg','home'=>1,'required'=>1)),'equipment'=>definition('multi','Ausstattung',array('Kühlung','Kamera')),'tachograph'=>definition('boolean','Tachograph'),'drive'=>definition('select','Antrieb',array('Diesel','Elektro')),'hidden'=>definition('text','Intern',array(),array('active'=>0)),'private'=>definition('text','Nur intern',array(),array('wizard'=>0,'nutzi'=>0,'finder'=>0,'detail'=>0,'portal'=>0)));
