@@ -21,3 +21,25 @@ test('regulated cargo requires expertise',()=>assert(findings({special:'Gefahrgu
 test('urgent availability',()=>assert(findings({timing:'Sofort / kurzfristig'}).some(x=>x.heading.includes('Verfügbarkeit'))));
 test('all paths preserve technical verification',()=>assert(findings({}).some(x=>x.heading.includes('final bestätigen'))));
 console.log(count+' logic tests passed; '+ids.length+' defined questions.');
+const {matchCatalog,finderParams,systemNeeds,pdfBytes,kg}=require('../abh-solutions-platform/assets/guided-sales.js');
+const vehicles=[
+{id:1,title:'Service',status:'on_request',body_type:'Werkstattausbau',vehicle_type:'Kastenwagen',application:'Handwerk und Service',antriebsart:'Diesel',nutzlast:'850',zulaessiges_gesamtgewicht:'3500',fuehrerscheinklasse:'B',anhaengerkupplung:'yes',anzahl_sitzplaetze:'3',fahrzeugzustand:'Neufahrzeug'},
+{id:2,title:'Kühlfahrzeug',status:'available',body_type:'Kühlausbau',vehicle_type:'Kastenwagen',application:'Lebensmittel und Logistik',antriebsart:'Diesel',nutzlast:'950',zulaessiges_gesamtgewicht:'3500',fuehrerscheinklasse:'B',kuehltechnik:['Frischdienst']},
+{id:3,title:'Elektro',status:'available',body_type:'Serviceausbau',vehicle_type:'Kastenwagen',application:'Industrie und Kundendienst',antriebsart:'Elektro',nutzlast:'750',zulaessiges_gesamtgewicht:'4000',fuehrerscheinklasse:'C1'},
+{id:4,title:'Sold',status:'sold',body_type:'Kühlausbau',antriebsart:'Diesel'},
+{id:5,title:'Kühlwagen unvollständig',status:'available',body_type:'Kühlwagen',application:'Pharmatransporte'}];
+test('industry branching',()=>{assert(active({industry:'Handwerk / Service'}).some(x=>x.id==='craft_tools'));assert(!active({industry:'Logistik / Zustellung'}).some(x=>x.id==='craft_tools'))});
+test('existing draft keys survive',()=>assert.deepEqual(clean({industry:'Handwerk / Service',cargo:'Werkzeug / Material'}),{industry:'Handwerk / Service',cargo:'Werkzeug / Material'}));
+test('no requirement no pseudo-match',()=>assert.equal(matchCatalog({},vehicles).result.length,0));
+test('sold never offered',()=>assert(!matchCatalog({body:'Kühlkoffer'},vehicles).result.some(x=>x.vehicle.id===4)));
+test('known payload conflict excluded',()=>assert(matchCatalog({weight:'900',drive:'Diesel'},vehicles).excluded.some(x=>x.vehicle.id===1)));
+test('missing data remains unknown',()=>{const r=matchCatalog({body:'Kühlkoffer',weight:'900',drive:'Diesel'},vehicles).result.find(x=>x.vehicle.id===5);assert(r&&r.unknowns.some(x=>x.includes('Katalognutzlast')));});
+test('drive, license and class conflicts',()=>assert(matchCatalog({drive:'Diesel',license:'Nur Klasse B',class:'Bis 3,5 t'},vehicles).excluded.some(x=>x.vehicle.id===3)));
+test('cold candidate not technical approval',()=>assert(matchCatalog({body:'Kühlkoffer',temperature:'Ja'},vehicles).result[0].unknowns.includes('Konkreten Temperaturbereich bestätigen')));
+test('German thousand delimiter',()=>assert.equal(kg('1.100 kg'),1100));
+test('invalid weight not guessed',()=>assert.equal(kg('ca. 800–1200 kg'),null));
+test('finder parameters',()=>assert.deepEqual(finderParams({drive:'Diesel',weight:'900',timing:'Sofort / kurzfristig'},[]),{abh_x_antriebsart:'Diesel',abh_xmin_nutzlast:'900',abh_sort:'available'}));
+test('system needs no vendor claims',()=>assert(systemNeeds({storage:'Ja',temperature:'Ja'}).some(x=>x.id==='cooling')));
+test('new contradictory temperature warning',()=>assert(findings({industry:'Lebensmittel / Kühltransport',temperature:'Nein'}).some(x=>x.heading.includes('Temperaturanforderung'))));
+test('PDF pages and valid signature',()=>{const out=pdfBytes(Array.from({length:100},(_,i)=>({text:'Test Kühltransport '+i})));const str=Buffer.from(out).toString('ascii');assert(str.startsWith('%PDF-1.4'));assert(str.includes('xref'));assert(/\/Count [2-9]/.test(str));require('node:fs').writeFileSync('/tmp/abh-alpha2-test.pdf',out);});
+console.log(count+' total tests passed.');
