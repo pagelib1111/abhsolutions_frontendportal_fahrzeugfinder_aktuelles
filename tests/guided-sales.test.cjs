@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict');
+const {steps,active,clean,open,findings,UNKNOWN}=require('../abh-solutions-platform/assets/guided-sales.js');
+let count=0; function test(name,fn){fn();count++;console.log('PASS '+name);}
+const ids=steps.flatMap(s=>s.questions.map(q=>q.id)); 
+test('nine phases and unique IDs',()=>{assert.equal(steps.length,9);assert.equal(ids.length,new Set(ids).size);assert.ok(ids.length>=40)});
+test('cargo conditional',()=>{assert(!active({}).some(q=>q.id==='temp_range'));assert(active({cargo:'Lebensmittel / Kühlware'}).some(q=>q.id==='temp_range'))});
+test('electric follow-up',()=>{assert(active({drive:'Elektro'}).some(q=>q.id==='charge'));assert(!active({drive:'Diesel'}).some(q=>q.id==='charge'))});
+test('ramp follow-up',()=>assert(active({dock:'Ja'}).some(q=>q.id==='dock_height')));
+test('trailer follow-up',()=>assert(active({tow:'Ja'}).some(q=>q.id==='tow_load')));
+test('workbench follow-up',()=>assert(active({workplace:'Ja'}).some(q=>q.id==='workspace')));
+test('unknown is open',()=>assert(open({industry:UNKNOWN}).some(q=>q.id==='industry')));
+test('optional fields excluded',()=>assert(!open({}).some(q=>['budget','notes'].includes(q.id))));
+test('stale hidden answer excluded',()=>assert(!active({drive:'Diesel',charge:'Ja'}).some(q=>q.id==='charge')));
+test('invalid input ignored',()=>assert.deepEqual(clean({industry:'bad',route:[],__proto__:null,notes:' x '}),{notes:'x'}));
+test('stored text constrained',()=>assert.equal(clean({notes:'a'.repeat(800)}).notes.length,500));
+test('nonobject storage safe',()=>assert.deepEqual(clean(null),{}));
+test('license conflict',()=>assert(findings({license:'Nur Klasse B',class:'Über 7,5 t'}).some(x=>x.heading.includes('Fahrerlaubnis'))));
+test('electric no charging',()=>assert(findings({drive:'Elektro',charge:'Nein'}).some(x=>x.heading.includes('keine Lademöglichkeit'))));
+test('cooling and inappropriate body',()=>assert(findings({temperature:'Ja',body:'Pritsche'}).some(x=>x.heading.includes('Temperaturführung'))));
+test('regulated cargo requires expertise',()=>assert(findings({special:'Gefahrgut / regulierte Güter'}).some(x=>x.heading.includes('Fachprüfung'))));
+test('urgent availability',()=>assert(findings({timing:'Sofort / kurzfristig'}).some(x=>x.heading.includes('Verfügbarkeit'))));
+test('all paths preserve technical verification',()=>assert(findings({}).some(x=>x.heading.includes('final bestätigen'))));
+console.log(count+' logic tests passed; '+ids.length+' defined questions.');
