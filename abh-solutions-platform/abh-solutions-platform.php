@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ABH Solutions Core
  * Description: Fahrzeugfinder, Hersteller-Aktuelles und geschütztes Partnerportal für ABH Solutions.
- * Version: 0.9.8-rc.1
+ * Version: 0.9.9-alpha.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: MastMedia
@@ -10,7 +10,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('ABHSP_VERSION', '0.9.8-rc.1');
+define('ABHSP_VERSION', '0.9.9-alpha.1');
 define('ABHSP_FILE', __FILE__);
 define('ABHSP_DIR', plugin_dir_path(__FILE__));
 define('ABHSP_URL', plugin_dir_url(__FILE__));
@@ -34,6 +34,7 @@ require_once ABHSP_DIR . 'includes/qr-local.php';
 require_once ABHSP_DIR . 'includes/vehicle-pdf.php';
 require_once ABHSP_DIR . 'includes/finder-archive.php';
 require_once ABHSP_DIR . 'includes/offer-monitor.php';
+require_once ABHSP_DIR . 'includes/guided-sales.php';
 add_action('init', function(){ add_shortcode('abh_monatsangebot', function(){ return abhsp_offer_banner(); }); });
 register_activation_hook(__FILE__, array('ABHSP_Platform', 'activate'));
 add_action('plugins_loaded', array('ABHSP_Platform', 'boot'));
