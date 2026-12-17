@@ -150,6 +150,10 @@
         questionForm.requestSubmit(sendQuestion);
       }
     });
+    let previousQuestion = '';
+    const followup = questionForm.querySelector('.abhsa-followup');
+    const followupCheck = questionForm.querySelector('.abhsa-followup-check');
+    questionForm.querySelector('.abhsa-followup-reset')?.addEventListener('click',()=>{previousQuestion=''; if(followup) followup.hidden=true; if(followupCheck) followupCheck.checked=false;});
     questionForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (sendQuestion.disabled) return;
@@ -159,10 +163,12 @@
       showAnswer('loading', 'Antwort wird gesucht …', '');
       const data = new FormData(); data.set('action', 'abhsa_ask'); data.set('nonce', cfg.nonce || ''); data.set('question', q);
       if(root.querySelector('.abhsa-context-check')?.checked && cfg.expertContext){data.set('context_kind',cfg.expertContext.kind);data.set('context_id',String(cfg.expertContext.id||0));}
+      if (followupCheck?.checked && previousQuestion) data.set('previous_question',previousQuestion);
       if (cfg.ai && root.querySelector('.abhsa-ai-consent-check')?.checked) data.set('ai_consent', '1');
       try {
         const result = await request(data);
-        showAnswer('success', result.source === 'ai' ? 'Antwort von NUTZI (KI)' : result.source === 'knowledge' ? 'Antwort aus der ABH-Wissensdatenbank' : result.source === 'catalog' ? 'Dokumentierte ABH-Katalogdaten' : 'NUTZI – Ihr digitaler Fachassistent', result.answer, result.links || [], result.sources || []);
+        previousQuestion=q.length<=500?q:''; if(followup) followup.hidden=!previousQuestion; if(followupCheck) followupCheck.checked=false;
+        showAnswer('success', result.source === 'ai' ? 'Antwort von NUTZI (KI)' : result.source === 'knowledge' ? 'Antwort aus der ABH-Wissensdatenbank' : result.source === 'web' ? 'Freigegebene NUTZI-Quellen' : result.source === 'catalog' ? 'Dokumentierte ABH-Katalogdaten' : 'NUTZI – Ihr digitaler Fachassistent', result.answer, result.links || [], result.sources || []);
       } catch (err) {
         showAnswer('notice', 'Hinweis zu Ihrer Frage', err.message);
       }

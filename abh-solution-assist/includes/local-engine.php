@@ -19,7 +19,7 @@ function abhsa_term_match($t,$words){
 }
 function abhsa_rank_faq($q){
     $terms=abhsa_terms($q); if(!$terms)return array(); $rank=array(); $normalized=abhsa_normalize($q);
-    foreach(get_posts(array('post_type'=>'abhsa_faq','post_status'=>'publish','has_password'=>false,'numberposts'=>500,'orderby'=>'ID','order'=>'ASC','no_found_rows'=>true)) as $p){
+    foreach(get_posts(array('post_type'=>'abhsa_faq','post_status'=>'publish','has_password'=>false,'numberposts'=>1000,'orderby'=>'ID','order'=>'ASC','no_found_rows'=>true)) as $p){
         if($p->post_password!=='')continue; $answer=trim(wp_strip_all_tags($p->post_content)); if(!$answer)continue;
         $title=abhsa_terms($p->post_title.' '.get_post_meta($p->ID,'_abhn_keywords',true));$body=abhsa_terms($answer);$score=0;$matched=0;$titlehits=0;
         foreach($terms as $t){$a=abhsa_term_match($t,$title);$b=abhsa_term_match($t,$body);$score+=4*$a+$b;if(max($a,$b)>=.55)$matched++;if($a>=.55)$titlehits++;}
@@ -45,7 +45,7 @@ function abhsa_local_answer($q,$o,$context=[]){
         if(function_exists('abhn_expert_answer')){$expert=abhn_expert_answer($q,$context);if($expert){$expert['links'][]=$link('Kontakt zu ABH','home_contact_url');return $expert;}}
         $rank=abhsa_rank_faq($q);
         if($rank){$answer=$rank[0]['answer'];$source='knowledge';if(function_exists('abhn_faq_source'))$sources[] = abhn_faq_source($rank[0]['id'],$rank[0]['title']);}
-        else{$answer='Dazu habe ich keine ausreichend passende freigegebene Antwort gefunden. Geht es um Fahrzeuglösungen, Profitraining oder eine persönliche Beratung? Wählen Sie den passenden Einstieg.';$source='fallback';$links[]=$link('Fahrzeuglösungen','vehicles_url');$links[]=$link('Profitraining','training_url');}
+        else{if(function_exists('abhn_web_answer')&&($web=abhn_web_answer($q))){$web['links'][]=$link('Kontakt zu ABH','home_contact_url');return $web;}$answer='Dazu habe ich keine ausreichend passende freigegebene Antwort gefunden. Geht es um Fahrzeuglösungen, Profitraining oder eine persönliche Beratung? Wählen Sie den passenden Einstieg.';$source='fallback';$links[]=$link('Fahrzeuglösungen','vehicles_url');$links[]=$link('Profitraining','training_url');}
     }
     if($direct&&function_exists('abhn_source'))foreach($links as $l)$sources[]=abhn_source($l['label'],$l['url']);$links[]=$link('Kontakt zu ABH','home_contact_url');return array('answer'=>$answer,'source'=>$source,'sources'=>$sources,'links'=>$links,'direct'=>$direct);
 }

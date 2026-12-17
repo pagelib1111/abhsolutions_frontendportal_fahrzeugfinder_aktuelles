@@ -152,3 +152,5 @@ body > .abhsa .abhsa-launch, body > .abhsa .abhsa-panel, body > .abhsa .abhsa-mo
 .abhsa-answer-sources:empty{display:none}.abhsa-answer-sources strong{font-size:13px;display:block;color:var(--abhsa-blue-dark)}
 .abhsa-answer-sources ul{margin:5px 0 0;padding-left:18px}.abhsa-answer-sources li{margin:4px 0}.abhsa-answer-sources a{color:var(--abhsa-blue-dark);text-decoration:underline}
 .abhsa-context small{display:block;color:#546575;font-weight:400}.abhsa-answer-links a{max-width:100%;overflow-wrap:anywhere}.abhsa-knowledge .abhsa-answer-text{overflow-wrap:anywhere}
+
+.abhsa-followup[hidden]{display:none!important}.abhsa-followup-reset{font:inherit;text-decoration:underline;background:none;border:0;color:inherit;padding:0;cursor:pointer}
