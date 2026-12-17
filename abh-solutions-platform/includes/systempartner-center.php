@@ -174,7 +174,7 @@ function abhsc_card($p,$type) {
     if ($type==='product' && !$partner) return '';
     $summary=wp_trim_words(wp_strip_all_tags($p->post_excerpt?:$p->post_content),22);
     $subtitle=$partner?$partner->post_title:abhsc_meta($p->ID,'location');
-    return '<article class="abhsc-card">'.abhsc_image($p).'<div class="abhsc-card-body">'.($subtitle?'<p class="abhsc-muted">'.esc_html($subtitle).'</p>':'').'<h3>'.esc_html($p->post_title).'</h3>'.abhsc_labels($p->ID).($summary?'<p>'.esc_html($summary).'</p>':'').abhsc_link($type==='product'?'Produkt ansehen':'Partnerprofil ansehen',['abhsc_view'=>$type,'abhsc_id'=>$p->ID]).'</div></article>';
+    return '<article class="abhsc-card">'.abhsc_image($p).'<div class="abhsc-card-body">'.($subtitle?'<p class="abhsc-muted">'.esc_html($subtitle).'</p>':'').'<h3>'.esc_html($p->post_title).'</h3>'.abhsc_labels($p->ID).($summary?'<p>'.esc_html($summary).'</p>':'').abhsc_link($type==='product'?'Produkt ansehen':'Partnerprofil ansehen',['abhsc_view'=>$type,'abhsc_id'=>$p->ID]).($type==='product'&&function_exists('abhscp_selection_buttons')?abhscp_selection_buttons($p->ID):'').'</div></article>';
 }
 function abhsc_pagination($query,$args,$page) {
     if ($query->max_num_pages<2) return '';
@@ -195,6 +195,8 @@ function abhsc_results($query,$type,$args,$page) {
 function abhsc_catalog($view,$world,$search,$page) {
     $is_partner=$view==='partners';$worlds=abhsc_worlds();
     $out='<div class="abhsc-hero"><div><h2>Systempartner Center</h2><p>Finden Sie Fahrzeugeinrichtungen, Zubehör und Systemlösungen für den konkreten Beratungsbedarf.</p></div><div class="abhsc-hero-actions">'.abhsc_link('Produktkatalog',['abhsc_view'=>'products'],'abhsc-btn '.(!$is_partner?'primary':'light')).abhsc_link('Systempartner',['abhsc_view'=>'partners'],'abhsc-btn '.($is_partner?'primary':'light')).'</div></div>';
+    $out.=function_exists('abhscp_selection_nav')?abhscp_selection_nav():'';
+    if(function_exists('abhscp_url')&&abhscp_url())$out.='<p><a class="abhsc-link" href="'.esc_url(abhscp_url()).'">Zum Systempartner Portal</a></p>';
     $out.='<section class="abhsc-world-section"><h2>Produktwelten</h2><div class="abhsc-world-grid">';
     foreach ($worlds as $slug=>$category) {
         $url=abhsc_url(['abhsc_view'=>$view,'abhsc_world'=>$slug]);
@@ -232,13 +234,17 @@ function abhsc_product_detail($p) {
     else $out.='<p>Keine belegte Fahrzeugzuordnung hinterlegt.</p>';
     $out.='<p class="abhsc-muted">Die konkrete Einbausituation, technische Schnittstellen und Herstellerfreigaben sind mit dem Systempartner zu prüfen.</p></section>';
     if (abhsc_meta($id,'document')!=='') $out.='<section class="abhsc-panel"><h3>Unterlagen</h3>'.abhsc_external('Datenblatt / Dokumentation öffnen',abhsc_meta($id,'document')).'</section>';
+    if(function_exists('abhscp_public_media'))$out.=abhscp_public_media($id).abhscp_selection_buttons($id).abhscp_selection_nav();
     return $out;
 }
 function abhsc_shortcode() {
     wp_enqueue_style('abhsp-systempartner-center',ABHSP_URL.'assets/systempartner-center.css',[],ABHSP_VERSION);
+    wp_enqueue_script('abhsp-systempartner-selection',ABHSP_URL.'assets/systempartner-selection.js',[],ABHSP_VERSION,true);
     $world=abhsc_get('abhsc_world');$view=abhsc_get('abhsc_view');$id=absint(abhsc_get('abhsc_id'));$search=abhsc_get('abhsc_q');$page=max(1,min(10000,absint(abhsc_get('abhsc_pg'))));
     if ($world!=='' && !isset(abhsc_worlds()[$world])) $world='';
-    if ($view==='partner' || $view==='product') {
+    if (in_array($view,['favorites','compare'],true)&&function_exists('abhscp_selection')) {
+        $html=abhscp_selection($view,abhsc_get('abhsc_ids'));
+    } elseif ($view==='partner' || $view==='product') {
         $p=$view==='partner'?abhsc_public_partner($id):abhsc_public_product($id);
         $html=$p?($view==='partner'?abhsc_partner_detail($p,$page):abhsc_product_detail($p)):'<div class="abhsc-empty"><h2>Eintrag nicht verfügbar</h2>'.abhsc_link('Zum Systempartner Center').'</div>';
     } else $html=abhsc_catalog($view==='partners'?'partners':'products',$world,$search,$page);
