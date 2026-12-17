@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ABH Solutions – Solution Assist
  * Description: Digitaler Wegweiser für ABH-Profitraining, Fahrzeuglösungen und Herstelleranfragen.
- * Version: 0.7.0-alpha.2
+ * Version: 0.7.0-alpha.3
  * Author: MastMedia
  * Requires at least: 6.2
  * Requires PHP: 7.4
@@ -10,7 +10,7 @@
  */
 defined('ABSPATH') || exit;
 
-define('ABHSA_VERSION', '0.7.0-alpha.2');
+define('ABHSA_VERSION', '0.7.0-alpha.3');
 define('ABHSA_DIR', plugin_dir_path(__FILE__));
 define('ABHSA_URL', plugin_dir_url(__FILE__));
 
@@ -326,6 +326,7 @@ function abhsa_text_position($haystack,$needle){return function_exists('mb_strpo
 require_once ABHSA_DIR.'includes/local-engine.php';
 require_once ABHSA_DIR.'includes/expert-engine.php';
 require_once ABHSA_DIR.'includes/expert-knowledge.php';
+require_once ABHSA_DIR.'includes/knowledge-quality.php';
 require_once ABHSA_DIR.'includes/web-knowledge.php';
 require_once ABHSA_DIR.'includes/knowledge-review.php';
 function abhsa_ask(){
@@ -340,8 +341,10 @@ function abhsa_ask(){
     $previous=isset($_POST['previous_question'])&&is_string($_POST['previous_question'])?sanitize_textarea_field(wp_unslash($_POST['previous_question'])):'';
     if($previous&&strlen($previous)<=500&&!preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i',$previous)){
         if($local['source']==='fallback'){$combined=abhsa_local_answer($previous.' '.$q,$o,$context);if($combined['source']!=='fallback')$local=$combined;}
+        if($local['source']==='fallback')abhn_quality_note_gap($q);
         wp_send_json_success($local); // Explicit previous-question context stays local.
     }
+    if($local['source']==='fallback')abhn_quality_note_gap($q);
     // Route and live-context questions never need an external service.
     if (!$o['ai_enabled'] || !abhsa_nutzi_available() || !empty($local['direct']) || $context['kind']!=='general') wp_send_json_success($local);
     if (empty($_POST['ai_consent']) || $_POST['ai_consent'] !== '1') wp_send_json_success($local);

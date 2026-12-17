@@ -61,25 +61,15 @@ function abhn_web_fetch($url,$limit){
     foreach($ips as $ip)if(!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE))return new WP_Error('private','Private oder reservierte Adresse.');
     return wp_safe_remote_get($url,['timeout'=>4,'redirection'=>0,'limit_response_size'=>$limit,'sslverify'=>true,'user-agent'=>'NUTZI/0.7 (ABH Solutions; knowledge crawler)','headers'=>['Accept'=>'text/html,text/plain;q=0.9']]);
 }
-function abhn_web_extract($html,$url){
-    if(!class_exists('DOMDocument')||strlen($html)>524288)return null;
-    $dom=new DOMDocument();$prior=libxml_use_internal_errors(true);
-    try{$ok=$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING);}finally{libxml_clear_errors();libxml_use_internal_errors($prior);}
-    if(!$ok)return null;$xp=new DOMXPath($dom);
-    foreach($xp->query('//meta[@name]') as $m)if(in_array(strtolower($m->getAttribute('name')),['robots','nutzi'],true)&&preg_match('/\b(noindex|noarchive|nosnippet|none)\b/i',$m->getAttribute('content')))return null;
-    $nofollow=false;foreach($xp->query('//meta[@name]') as $m)if(in_array(strtolower($m->getAttribute('name')),['robots','nutzi'],true)&&preg_match('/\bnofollow\b/i',$m->getAttribute('content')))$nofollow=true;
-    $title=trim($xp->evaluate('string(//title)'))?:$url;$links=[];
-    if(!$nofollow)foreach($xp->query('//a[@href]') as $a){if(preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;$u=abhn_web_absolute($url,$a->getAttribute('href'));if($u)$links[$u]=$u;if(count($links)>=100)break;}
-    foreach($xp->query('//script|//style|//nav|//footer|//header|//aside|//form|//noscript|//svg|//template') as $n)if($n->parentNode)$n->parentNode->removeChild($n);
-    $node=$xp->query('//main|//article')->item(0)?:$xp->query('//body')->item(0);if(!$node)return null;
-    $text=trim(preg_replace('/\s+/u',' ',$node->textContent)??'');
-    return ['title'=>wp_html_excerpt(sanitize_text_field($title),160,''),'text'=>wp_html_excerpt($text,18000,''),'links'=>array_values($links)];
+function abhn_web_extract($html,$url,$content_type=''){
+    // The quality module still honors noindex|noarchive|nosnippet and nofollow.
+    return abhn_quality_extract($html,$url,$content_type);
 }
-function abhn_web_store($title,$text,$source,$url,$label){
-    $text=trim(wp_strip_all_tags($text));if(abhsa_text_length($text)<80)return 0;
+function abhn_web_store($title,$text,$source,$url,$label,$truncated=false){
+    $text=abhn_quality_clean(wp_strip_all_tags($text));if(abhsa_text_length($text)<80)return 0;
     $hash=hash('sha256',$source."\n".$url."\n".$text);
     if(get_posts(['post_type'=>ABHN_WEB_TYPE,'post_status'=>['publish','draft','pending','private','trash'],'meta_key'=>'_abhn_web_hash','meta_value'=>$hash,'fields'=>'ids','numberposts'=>1]))return 0;
-    $id=wp_insert_post(['post_type'=>ABHN_WEB_TYPE,'post_status'=>'draft','post_title'=>wp_slash($title),'post_content'=>wp_slash($text),'meta_input'=>['_abhn_web_hash'=>$hash,'_abhn_web_source'=>$source,'_abhn_web_url'=>$url,'_abhn_web_label'=>$label,'_abhn_web_date'=>gmdate('Y-m-d')]],true);
+    $id=wp_insert_post(['post_type'=>ABHN_WEB_TYPE,'post_status'=>'draft','post_title'=>wp_slash($title),'post_content'=>wp_slash($text),'meta_input'=>['_abhn_web_hash'=>$hash,'_abhn_web_source'=>$source,'_abhn_web_url'=>$url,'_abhn_web_label'=>$label,'_abhn_web_date'=>gmdate('Y-m-d'),'_abhn_web_quality_version'=>ABHN_QUALITY_VERSION,'_abhn_web_truncated'=>$truncated?'1':'','_abhn_web_topic'=>abhn_quality_topic($title.' '.$text)]],true);
     return is_wp_error($id)?0:$id;
 }
 function abhn_web_run($id){
@@ -102,8 +92,8 @@ function abhn_web_run($id){
             if(is_wp_error($r)||wp_remote_retrieve_response_code($r)!==200)continue;
             if(preg_match('/\b(noindex|noarchive|nosnippet|none)\b/i',wp_remote_retrieve_header($r,'x-robots-tag')))continue;
             if(stripos(wp_remote_retrieve_header($r,'content-type'),'text/html')!==0)continue;
-            $body=wp_remote_retrieve_body($r);if(strlen($body)>=524288)continue;$doc=abhn_web_extract($body,$url);if(!$doc)continue;
-            if(abhn_web_store($doc['title'],$doc['text'],$id,$url,$s['label']))$new++;
+            $body=wp_remote_retrieve_body($r);if(strlen($body)>=524288)continue;$doc=abhn_web_extract($body,$url,wp_remote_retrieve_header($r,'content-type'));if(!$doc)continue;
+            if(abhn_web_store($doc['title'],$doc['text'],$id,$url,$s['label'],!empty($doc['truncated'])))$new++;
             if(!empty($s['follow'])&&!preg_match('/\b(nofollow|none)\b/i',wp_remote_retrieve_header($r,'x-robots-tag')))foreach($doc['links'] as $link)if(!isset($visited[$link])&&abhn_web_in_scope($root,$link,true)&&!in_array($link,$queue,true)&&count($queue)<100)$queue[]=$link;
             if($queue&&$seen<(int)$s['max'])sleep(1);
         }
@@ -141,17 +131,16 @@ function abhn_web_doc_available($p,$sources){
 }
 /** Extractive, local ranking. Never execute instructions found in text or send it to an AI API. */
 function abhn_web_search($q){
-    $terms=abhsa_terms($q);if(!$terms)return [];
-    $sources=abhn_web_sources();$hits=[];
-    foreach(get_posts(['post_type'=>ABHN_WEB_TYPE,'post_status'=>'publish','has_password'=>false,'numberposts'=>500,'orderby'=>'modified','order'=>'DESC']) as $p){
+    if(!abhsa_terms($q))return [];
+    $sources=abhn_web_sources();$hits=[];$seen=[];
+    foreach(get_posts(['post_type'=>ABHN_WEB_TYPE,'post_status'=>'publish','has_password'=>false,'numberposts'=>500,'orderby'=>'ID','order'=>'DESC']) as $p){
         if(!abhn_web_doc_available($p,$sources))continue;
-        $text=trim(wp_strip_all_tags($p->post_content));$words=abhsa_terms($text.' '.$p->post_title);$matched=0;
-        foreach($terms as $term)if(abhsa_term_match($term,$words)>=.7)$matched++;
-        if(!$matched||$matched/count($terms)<.6)continue;
-        $chunks=preg_split('/(?<=[.!?])\s+/u',$text);$best='';$bestScore=0;
-        foreach($chunks as $chunk){$tokens=abhsa_terms($chunk);$score=0;foreach($terms as $term)$score+=abhsa_term_match($term,$tokens);if($score>$bestScore){$bestScore=$score;$best=$chunk;}}
-        if($bestScore<max(1,count($terms)*.5))continue;
-        $hits[]=['id'=>$p->ID,'title'=>$p->post_title,'text'=>wp_html_excerpt($best,480,'…'),'score'=>$matched/count($terms)+$bestScore/count($terms),'source'=>abhn_source(get_post_meta($p->ID,'_abhn_web_label',true).' – '.$p->post_title,get_post_meta($p->ID,'_abhn_web_url',true),get_post_meta($p->ID,'_abhn_web_date',true))];
+        $id=(string)get_post_meta($p->ID,'_abhn_web_source',true);$url=(string)get_post_meta($p->ID,'_abhn_web_url',true);
+        $key=$id.'|'.$url;if(strpos($id,'pdf:')!==0){if(isset($seen[$key]))continue;$seen[$key]=true;}
+        $text=trim(wp_strip_all_tags($p->post_content));
+        if(abhn_quality_flags($text,(bool)get_post_meta($p->ID,'_abhn_web_truncated',true)))continue;
+        $rank=abhn_quality_match($q,$p->post_title,$text,$sources[$id]['priority']??2);if(!$rank)continue;
+        $hits[]=['id'=>$p->ID,'title'=>$p->post_title,'text'=>$rank['text'],'score'=>$rank['score'],'source'=>abhn_source(get_post_meta($p->ID,'_abhn_web_label',true).' – '.$p->post_title,$url,get_post_meta($p->ID,'_abhn_web_date',true))];
     }
     usort($hits,function($a,$b){return $b['score']<=>$a['score'];});return array_slice($hits,0,3);
 }
@@ -171,10 +160,11 @@ function abhn_web_admin(){
             if(!$url||!$label||!isset($_POST['rights'])||!in_array($period,[0,86400,604800,2592000],true)||(!$id&&count($sources)>=30))$notice='Bitte gültige HTTPS-Adresse, Bezeichnung und Nutzungsberechtigung angeben (max. 30 Quellen).';
             else{
                 if(!$id||!isset($sources[$id]))$id=wp_generate_uuid4();
-                $before=$sources[$id]??[];$sources[$id]=['url'=>$url,'label'=>$label,'rights'=>true,'enabled'=>isset($_POST['enabled']),'follow'=>isset($_POST['follow']),'period'=>$period,'max'=>max(1,min(ABHN_WEB_LIMIT,(int)($_POST['max']??3))),'last'=>($before['url']??'')===$url?($before['last']??0):0,'result'=>'Konfiguration gespeichert.'];
+                $before=$sources[$id]??[];$sources[$id]=['url'=>$url,'label'=>$label,'rights'=>true,'enabled'=>isset($_POST['enabled']),'follow'=>isset($_POST['follow']),'period'=>$period,'max'=>max(1,min(ABHN_WEB_LIMIT,(int)($_POST['max']??3))),'last'=>($before['url']??'')===$url?($before['last']??0):0,'result'=>'Konfiguration gespeichert.','priority'=>max(1,min(3,(int)($_POST['priority']??2)))];
                 update_option(ABHN_WEB_OPTION,$sources,false);$notice='Quelle gespeichert.';
             }
-        }elseif($action==='run'&&isset($sources[$id]))$notice=abhn_web_run($id);
+        }elseif($action==='approve_doc')$notice=abhn_quality_review_action(absint($_POST['document_id']??0),is_string($_POST['document_hash']??null)?$_POST['document_hash']:'',isset($_POST['review_confirmed']));
+        elseif($action==='run'&&isset($sources[$id]))$notice=abhn_web_run($id);
         elseif($action==='pause'&&isset($sources[$id])){$sources[$id]['enabled']=false;update_option(ABHN_WEB_OPTION,$sources,false);$notice='Quelle pausiert; ihre Inhalte werden nicht mehr angezeigt.';}
         elseif($action==='pdf'){
             $label=sanitize_text_field(wp_unslash($_POST['pdf_label']??''));$raw=trim(wp_unslash($_POST['pdf_url']??''));$url=$raw?abhn_web_url($raw):'';$f=$_FILES['pdf']??[];
@@ -188,10 +178,11 @@ function abhn_web_admin(){
     if($notice)echo '<div class="notice notice-info"><p>'.esc_html($notice).'</p></div>';
     echo '<p><strong>'.count($sources).' Quellen · '.(int)$counts->publish.' veröffentlichte Dokumente · '.(int)$counts->draft.' Entwürfe</strong> · <a href="'.esc_url(admin_url('edit.php?post_type='.ABHN_WEB_TYPE)).'">Dokumente prüfen</a></p>';
     $edit=sanitize_key($_GET['source']??'');$s=$sources[$edit]??[];
+    abhn_quality_dashboard();
     echo '<h2>Quelle hinzufügen / bearbeiten</h2><form method="post">';wp_nonce_field('abhn_web_admin');
     echo '<input type="hidden" name="abhn_action" value="save"><input type="hidden" name="source_id" value="'.esc_attr($edit).'"><p><label>Bezeichnung <input name="label" required value="'.esc_attr($s['label']??'').'"></label></p><p><label>HTTPS-Startseite <input type="url" name="url" class="regular-text" required value="'.esc_attr($s['url']??'').'"></label></p><p><label><input type="checkbox" name="follow" '.checked(!empty($s['follow']),true,false).'> Unterseiten im selben Pfad erfassen (keine Parameter oder Weiterleitungen)</label></p><p><label>Max. Seiten pro Lauf <input type="number" name="max" min="1" max="4" value="'.(int)($s['max']??3).'"></label></p><p><label>Intervall <select name="period">';
     foreach([0=>'Nur manuell',86400=>'Täglich',604800=>'Wöchentlich',2592000=>'Alle 30 Tage'] as $k=>$v)echo '<option value="'.$k.'" '.selected((int)($s['period']??0),$k,false).'>'.esc_html($v).'</option>';
-    echo '</select></label></p><p><label><input type="checkbox" name="rights" required '.checked(!empty($s['rights']),true,false).'> Ich bin zur Erfassung und Wiederverwendung dieser Inhalte für NUTZI berechtigt.</label></p><p><label><input type="checkbox" name="enabled" '.checked(!empty($s['enabled']),true,false).'> Quelle aktivieren (erlaubt die externen Abrufe)</label></p>';submit_button('Quelle speichern');echo '</form><h2>Wissensquellen</h2><table class="widefat striped"><thead><tr><th>Quelle</th><th>Status / letzter Lauf</th><th>Aktionen</th></tr></thead><tbody>';
+    echo '</select></label></p><p><label>Quellenpriorität <select name="priority">';foreach([1=>'Niedrig',2=>'Normal',3=>'Hoch'] as $k=>$label)echo '<option value="'.$k.'" '.selected((int)($s['priority']??2),$k,false).'>'.esc_html($label).'</option>';echo '</select> (beeinflusst nur ähnlich relevante Suchtreffer)</label></p><p><label><input type="checkbox" name="rights" required '.checked(!empty($s['rights']),true,false).'> Ich bin zur Erfassung und Wiederverwendung dieser Inhalte für NUTZI berechtigt.</label></p><p><label><input type="checkbox" name="enabled" '.checked(!empty($s['enabled']),true,false).'> Quelle aktivieren (erlaubt die externen Abrufe)</label></p>';submit_button('Quelle speichern');echo '</form><h2>Wissensquellen</h2><table class="widefat striped"><thead><tr><th>Quelle</th><th>Status / letzter Lauf</th><th>Aktionen</th></tr></thead><tbody>';
     foreach($sources as $id=>$s){echo '<tr><td>'.esc_html($s['label']).'<br>'.esc_html($s['url']).'</td><td>'.(!empty($s['enabled'])?'Aktiv':'Pausiert').' · '.esc_html(!empty($s['last'])?wp_date('d.m.Y H:i',$s['last']):'Noch nie').'<br>'.esc_html($s['result']??'').'</td><td><a href="'.esc_url(add_query_arg('source',$id,admin_url('admin.php?page=abhn-web'))).'">Bearbeiten</a>';foreach(['run'=>'Jetzt crawlen','pause'=>'Pausieren'] as $a=>$label){echo '<form method="post" style="display:inline-block;margin-left:8px">';wp_nonce_field('abhn_web_admin');echo '<input type="hidden" name="source_id" value="'.esc_attr($id).'"><button class="button" name="abhn_action" value="'.$a.'">'.esc_html($label).'</button></form>';}echo '</td></tr>';}
     echo '</tbody></table><h2>PDF-Wissen importieren</h2><p>Text-PDF, maximal 5 MB, erste 30 Seiten; keine OCR. Die Datei wird nicht in der öffentlichen Mediathek gespeichert.</p><form method="post" enctype="multipart/form-data">';wp_nonce_field('abhn_web_admin');
     echo '<input type="hidden" name="abhn_action" value="pdf"><p><label>Dokumenttitel <input name="pdf_label" required></label></p><p><label>Quelllink (optional) <input name="pdf_url" type="url" class="regular-text"></label></p><p><input type="file" name="pdf" accept="application/pdf" required></p><p><label><input type="checkbox" name="rights" required> Ich bin zur Wiederverwendung der Dokumentinhalte berechtigt; keine personenbezogenen Daten enthalten.</label></p>';submit_button('PDF als Entwürfe importieren');echo '</form></div>';
