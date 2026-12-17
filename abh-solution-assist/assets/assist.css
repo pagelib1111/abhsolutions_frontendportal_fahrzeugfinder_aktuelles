@@ -1,0 +1,154 @@
+.abhsa-modal{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;background:rgba(9,24,40,.58)}.abhsa-modal-card{position:relative;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:28px;border:1px solid #e6edf4;border-radius:18px;background:#fff;box-shadow:var(--abhsa-shadow)}.abhsa-modal-close{position:absolute;top:14px;right:14px;background:#edf3f8;color:#496077}.abhsa-modal-card>p:not(.abhsa-eyebrow){max-width:440px;margin:0 0 18px;color:var(--abhsa-text);font-size:13px;line-height:1.55}.abhsa-modal-card form>label{margin:0 0 11px}.abhsa-modal-card input:not([type=checkbox]),.abhsa-modal-card select,.abhsa-modal-card textarea{display:block;width:100%;min-height:42px;margin-top:5px;padding:9px 11px;border:1px solid #d6e0e9;border-radius:8px;background:#fff;color:var(--abhsa-navy);font:inherit;font-size:13px;box-shadow:none}.abhsa-modal-card textarea{resize:vertical}.abhsa-modal-card .abhsa-consent{display:flex;align-items:flex-start;gap:8px;color:#526174;font-size:11px;font-weight:500;line-height:1.4}.abhsa-modal-card .abhsa-consent input{margin-top:2px}.abhsa-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}.abhsa-submit{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:47px;margin-top:8px;padding:0 15px;border:0;border-radius:8px;background:var(--abhsa-blue);color:#fff;font-size:13px;font-weight:750;text-transform:none;letter-spacing:0;cursor:pointer}.abhsa-submit:hover,.abhsa-submit:focus-visible{background:var(--abhsa-blue-dark);color:#fff}.abhsa-submit:disabled{opacity:.65;cursor:wait}.abhsa-form-result{margin:10px 0 0;color:var(--abhsa-blue-dark);font-size:12px;line-height:1.45}
+
+.abhsa {
+  --abhsa-blue: #005da6;
+  --abhsa-blue-dark: #004880;
+  --abhsa-navy: #0a2139;
+  --abhsa-text: #475667;
+  --abhsa-shadow: 0 12px 50px #081c3633;
+  --assist-gutter: 22px;
+  --assist-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  font-family: inherit;
+  color: var(--abhsa-navy);
+}
+.abhsa *, .abhsa *::before { box-sizing: border-box; }
+.abhsa [hidden] { display: none !important; }
+.abhsa button { font-family: inherit; margin: 0; letter-spacing: normal; text-transform: none; }
+.abhsa :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.abhsa-launch, .abhsa-panel {
+  position: fixed;
+  right: var(--assist-gutter);
+  z-index: 10000;
+  box-shadow: var(--abhsa-shadow);
+}
+.abhsa .abhsa-launch {
+  bottom: var(--assist-bottom);
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 54px; padding: 10px 21px; border: 0; border-radius: 30px;
+  background: var(--abhsa-blue); color: white; font-size: 15px; font-weight: 700;
+}
+.abhsa-panel {
+  bottom: calc(var(--assist-bottom) + 66px);
+  display: flex; flex-direction: column; width: min(440px, calc(100vw - 2 * var(--assist-gutter)));
+  max-height: calc(100vh - var(--assist-bottom) - 100px);
+  max-height: calc(100dvh - var(--assist-bottom) - 100px);
+  overflow: hidden; background: white; border: 1px solid #dfe6ef; border-radius: 14px;
+}
+.abhsa-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  background: #081e35; color: white; padding: 14px 20px;
+}
+.abhsa-head strong, .abhsa-head small { display: block; color: white; }
+.abhsa-head strong { font-size: 19px; line-height: 1.3; font-weight: 750; }
+.abhsa-head small { margin-top: 3px; font-size: 12px; color: #d3deec; }
+.abhsa-head .abhsa-close {
+  border: 0; background: transparent; padding: 0; width: 44px; height: 44px;
+  color: white; font-size: 26px; line-height: 1;
+}
+.abhsa-body {
+  padding: 19px 20px; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #b6c6d6 transparent;
+}
+.abhsa-body h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.25; color: var(--abhsa-navy); }
+.abhsa-intro { margin: 0 0 16px; font-size: 13px; line-height: 1.55; color: var(--abhsa-text); }
+.abhsa-group + .abhsa-group { margin-top: 19px; }
+.abhsa-group h3 { margin: 0 0 8px; color: var(--abhsa-navy); font-size: 14px; line-height: 1.4; }
+.abhsa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.abhsa-grid button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 7px; padding: 10px 6px; min-height: 78px; width: 100%;
+  border: 1px solid #e0e7f0; border-radius: 9px; background: #eff4fa;
+  color: var(--abhsa-navy); box-shadow: none; font-size: 13px; font-weight: 700;
+  line-height: 1.35; white-space: normal; overflow-wrap: anywhere;
+}
+.abhsa-grid svg { color: var(--abhsa-blue); }
+.abhsa-grid button:hover, .abhsa-grid button:focus-visible, .abhsa-grid button[aria-expanded=true] {
+  background: #e2effa; border-color: var(--abhsa-blue); color: var(--abhsa-navy);
+}
+.abhsa-guide-form { margin-top: 12px; font-size: 13px; }
+.abhsa-guide-result { margin: 8px 0; color: var(--abhsa-text); line-height: 1.5; }
+.abhsa .abhsa-guide-submit {
+  border: 0; border-radius: 6px; background: var(--abhsa-blue); color: white; min-height: 40px;
+  padding: 5px 12px; line-height: 1.4; white-space: normal;
+}
+.abhsa-phone { display: inline-block; margin-top: 14px; color: var(--abhsa-blue); }
+.abhsa-eyebrow { color: var(--abhsa-blue); font-size: 11px; font-weight: bold; }
+@media (max-width: 549px) {
+  .abhsa { --assist-gutter: 10px; --assist-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .abhsa-head, .abhsa-body { padding: 13px 15px; }
+  .abhsa-grid button { min-height: 68px; }
+}
+
+.abhsa dialog.abhsa-knowledge {
+  position: fixed; inset: 0; margin: auto;
+  max-width: calc(100vw - 32px); height: fit-content; max-height: calc(100dvh - 32px);
+  overflow-x: hidden; overscroll-behavior: contain; color: var(--abhsa-navy); font-family: inherit;
+}
+.abhsa-knowledge:not([open]) { display: none; }
+.abhsa-knowledge::backdrop { background: rgba(9,24,40,.58); }
+.abhsa-modal-card .abhsa-eyebrow, .abhsa-modal-card h2 { padding-right: 36px; }
+.abhsa .abhsa-modal-card .abhsa-modal-close {
+  display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px;
+  padding: 0; margin: 0; border: 0; border-radius: 4px; font-size: 16px; line-height: 1;
+}
+.abhsa-knowledge form { margin: 0; }
+.abhsa-knowledge .abhsa-question > label:first-child { display: block; margin-bottom: 6px; }
+.abhsa-knowledge .abhsa-question textarea { min-width: 0; max-width: 100%; min-height: 84px; font-size: 16px; }
+.abhsa-knowledge textarea::placeholder { color: #53687a; opacity: 1; }
+.abhsa-knowledge textarea:focus { outline: 2px solid var(--abhsa-blue); outline-offset: 1px; }
+.abhsa-knowledge .abhsa-examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 20px; }
+.abhsa-knowledge .abhsa-examples button {
+  display: inline-flex; align-items: center; padding: 5px 11px; min-height: 36px;
+  max-width: 100%; height: auto; white-space: normal; border: 1px solid #d5e3ef; border-radius: 18px;
+  color: #174e79; background: #f3f8fc; box-shadow: none; font-size: 13px; line-height: 1.35;
+}
+.abhsa-knowledge .abhsa-examples button:hover { border-color: var(--abhsa-blue); }
+.abhsa-knowledge .abhsa-answer[data-state] {
+  margin-top: 20px; padding: 16px 18px; border-left: 3px solid var(--abhsa-blue);
+  border-radius: 4px 10px 10px 4px; background: #eff6fc; color: var(--abhsa-navy); overflow-wrap: anywhere;
+}
+.abhsa-answer-heading { display: block; color: var(--abhsa-blue-dark); font-size: 14px; }
+.abhsa-knowledge .abhsa-answer-text { margin: 6px 0 0; font-size: 16px; line-height: 1.55; white-space: pre-line; }
+.abhsa-knowledge .abhsa-answer-text:empty { display: none; }
+
+/* 04 | Homepage Assist – scoped styles */
+.abhsa-home { position:relative; z-index:11; width:calc(100% - 60px); max-width:1240px; margin:-45px auto 0; padding:16px 24px 12px; background:#fff; color:#101828; border:1px solid #e3eaf1; border-radius:12px; box-shadow:0 6px 24px rgba(12,36,59,.13); box-sizing:border-box; }
+.abhsa-home *, .abhsa-home *::before, .abhsa-home *::after { box-sizing:border-box; }
+.abhsa-home-top { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:center; }
+.abhsa-home h2 { display:flex; align-items:center; gap:10px; margin:0; color:#101828; font-size:clamp(18px,2vw,26px); line-height:1.2; font-weight:800; }
+.abhsa-home svg { flex:none; color:var(--abhsa-home-blue); width:28px; height:28px; }
+.abhsa-home h2 svg { width:32px; height:32px; }
+.abhsa-home-form { position:relative; display:flex; align-items:center; gap:8px; margin:0; padding:4px; background:#eaf3fa; border-radius:7px; }
+.abhsa-home .abhsa-home-form input { flex:1; min-width:0; width:100%; margin:0; height:40px; padding:0 12px; border:0; box-shadow:none; background:transparent; color:#101828; font-size:14px; }
+.abhsa-home .abhsa-home-form button { display:grid; place-items:center; flex:0 0 46px; min-height:40px; padding:0; margin:0; border:0; border-radius:6px; background:var(--abhsa-home-blue); color:#fff; cursor:pointer; }
+.abhsa-home .abhsa-home-form button:hover { filter:brightness(.85); }
+.abhsa-home .abhsa-home-form button svg { color:#fff; width:24px; height:24px; }
+.abhsa-home-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.abhsa-home-status:not(:empty) { position:absolute; top:100%; left:0; right:0; z-index:2; padding:8px; background:white; border:1px solid #d5e0ea; border-radius:5px; font-size:13px; }
+.abhsa-home-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:12px; padding-top:10px; border-top:1px solid #e3eaf1; }
+.abhsa-home-links a { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:4px 10px; color:#101828; font-size:14px; font-weight:700; line-height:1.25; text-decoration:none; text-transform:none; }
+.abhsa-home-links a+a { border-left:1px solid #d5e0ea; }
+.abhsa-home-links a:hover { color:var(--abhsa-home-blue); background:#f5f7fa; }
+.abhsa-home :focus-visible { outline:2px solid var(--abhsa-home-blue); outline-offset:2px; }
+.abhsa-home-only-widget .abhsa-launch, .abhsa-home-only-widget .abhsa-panel { display:none !important; }
+@media(max-width:849px) { .abhsa-home-top { grid-template-columns:1fr; gap:12px; } .abhsa-home-links a { font-size:13px; } }
+@media(max-width:549px) { .abhsa-home { width:calc(100% - 30px); margin-top:-25px; padding:16px 12px 10px; border-radius:10px; } .abhsa-home h2 { font-size:21px; } .abhsa-home-links { grid-template-columns:repeat(2,minmax(0,1fr)); } .abhsa-home-links a { justify-content:flex-start; min-height:56px; padding:8px; } .abhsa-home-links a:nth-child(3) { border-left:0; } .abhsa-home-links a:nth-child(n+3) { border-top:1px solid #e3eaf1; } .abhsa-home .abhsa-home-form input { font-size:16px; } }
+
+/* 0.5.0 – widget above page sections; direct child of body via JS */
+body > .abhsa { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; isolation: isolate; }
+body > .abhsa .abhsa-launch, body > .abhsa .abhsa-panel, body > .abhsa .abhsa-modal, body > .abhsa dialog { pointer-events: auto; }
+.abhsa-home .abhsa-home-form input[type="text"], .abhsa-home .abhsa-home-form input[type="text"]:focus {
+  background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0; outline: none; margin: 0; }
+.abhsa-home .abhsa-home-form { background: #eaf3fa; border: 1px solid transparent; }
+.abhsa-home .abhsa-home-form:focus-within { border-color: var(--abhsa-home-blue); }
+.abhsa-home .abhsa-home-form input::placeholder { color: #53687a; opacity: 1; }
+.abhsa-answer-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.abhsa-answer-links:empty { display:none; }
+.abhsa-answer-links a { color:var(--abhsa-blue-dark); background:white; padding:8px 12px; border:1px solid #d5e0ea; border-radius:6px; font-size:13px; font-weight:700; text-decoration:none; }
+.abhsa-answer-links a:hover { border-color:var(--abhsa-blue); }
+.abhsa.abhsa-home-only-widget .abhsa-launch, .abhsa.abhsa-home-only-widget .abhsa-panel { display:none !important; }
+/* NUTZI expert answers: sources stay distinct from navigation links. */
+.abhsa-answer-sources{margin-top:12px;padding-top:10px;border-top:1px solid #d5e0ea;font-size:13px;overflow-wrap:anywhere}
+.abhsa-answer-sources:empty{display:none}.abhsa-answer-sources strong{font-size:13px;display:block;color:var(--abhsa-blue-dark)}
+.abhsa-answer-sources ul{margin:5px 0 0;padding-left:18px}.abhsa-answer-sources li{margin:4px 0}.abhsa-answer-sources a{color:var(--abhsa-blue-dark);text-decoration:underline}
+.abhsa-context small{display:block;color:#546575;font-weight:400}.abhsa-answer-links a{max-width:100%;overflow-wrap:anywhere}.abhsa-knowledge .abhsa-answer-text{overflow-wrap:anywhere}
