@@ -149,6 +149,7 @@ function abhscp_shortcode() {
         if($allowed)$html.='<h2 class="abhscp-heading">Produktvorschlag</h2>'.abhscp_form($id,$target,$data);
         else $html.='<div class="abhsc-empty">Dieser Vorschlag ist nicht bearbeitbar.</div>';
     }else{
+        $html.=abhi_dashboard($partner,$uid);
         $package=get_user_meta($uid,'_abhscp_package',true);$html.='<p class="abhscp-heading">Paket: '.esc_html(abhscp_packages()[$package]??'Standard').' (keine Abrechnung)</p><h2>Meine Produkte</h2>';
         $products=get_posts(['post_type'=>'abh_systemproduct','post_status'=>['publish','draft','pending','private'],'numberposts'=>50,'meta_key'=>'_abhsc_partner','meta_value'=>$partner->ID,'orderby'=>'title','order'=>'ASC']);
         if(!$products)$html.='<div class="abhsc-empty">Noch keine Produkte vorhanden.</div>';

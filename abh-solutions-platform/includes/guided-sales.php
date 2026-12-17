@@ -28,7 +28,7 @@ function abhsp_guided_sales_catalog() {
         }
         $rows[]=$row;
     }
-    return ['schema'=>1,'vehicles'=>$rows,'limited'=>$query->found_posts>200,'system_categories'=>abhsp_guided_sales_system_categories()];
+    return ['schema'=>1,'vehicles'=>$rows,'limited'=>$query->found_posts>200,'system_categories'=>abhsp_guided_sales_system_categories(),'systems'=>abhi_catalog()];
 }
 
 /** Extension point for future Systempartner Center: no partner claims without verified product data. */

@@ -196,6 +196,7 @@ function abhsc_catalog($view,$world,$search,$page) {
     $is_partner=$view==='partners';$worlds=abhsc_worlds();
     $out='<div class="abhsc-hero"><div><h2>Systempartner Center</h2><p>Finden Sie Fahrzeugeinrichtungen, Zubehör und Systemlösungen für den konkreten Beratungsbedarf.</p></div><div class="abhsc-hero-actions">'.abhsc_link('Produktkatalog',['abhsc_view'=>'products'],'abhsc-btn '.(!$is_partner?'primary':'light')).abhsc_link('Systempartner',['abhsc_view'=>'partners'],'abhsc-btn '.($is_partner?'primary':'light')).'</div></div>';
     $out.=function_exists('abhscp_selection_nav')?abhscp_selection_nav():'';
+    $out.=abhi_navigation();
     if(function_exists('abhscp_url')&&abhscp_url())$out.='<p><a class="abhsc-link" href="'.esc_url(abhscp_url()).'">Zum Systempartner Portal</a></p>';
     $out.='<section class="abhsc-world-section"><h2>Produktwelten</h2><div class="abhsc-world-grid">';
     foreach ($worlds as $slug=>$category) {
@@ -224,7 +225,7 @@ function abhsc_partner_detail($p,$page) {
 function abhsc_product_detail($p) {
     $id=$p->ID;$partner=abhsc_public_partner(abhsc_meta($id,'partner'));
     if (!$partner) return '';
-    $out=abhsc_link('← Zum Produktkatalog',['abhsc_view'=>'products']).'<div class="abhsc-detail-head">'.abhsc_image($p,'large').'<div><p class="abhsc-muted">'.esc_html($partner->post_title).'</p><h2>'.esc_html($p->post_title).'</h2>'.abhsc_labels($id);
+    $out=abhi_navigation().abhsc_link('← Zum Produktkatalog',['abhsc_view'=>'products']).'<div class="abhsc-detail-head">'.abhsc_image($p,'large').'<div><p class="abhsc-muted">'.esc_html($partner->post_title).'</p><h2>'.esc_html($p->post_title).'</h2>'.abhsc_labels($id);
     if (abhsc_meta($id,'sku')!=='') $out.='<p>Modell / Artikelnummer: '.esc_html(abhsc_meta($id,'sku')).'</p>';
     $out.=abhsc_link('Systempartner ansehen',['abhsc_view'=>'partner','abhsc_id'=>$partner->ID],'abhsc-btn primary').'</div></div>'.abhsc_description($p);
     foreach (['specs'=>'Technische Daten','application'=>'Einsatzbereiche'] as $key=>$label) if (abhsc_meta($id,$key)!=='') $out.='<section class="abhsc-panel"><h3>'.esc_html($label).'</h3><p class="abhsc-pre">'.esc_html(abhsc_meta($id,$key)).'</p></section>';
@@ -235,6 +236,7 @@ function abhsc_product_detail($p) {
     $out.='<p class="abhsc-muted">Die konkrete Einbausituation, technische Schnittstellen und Herstellerfreigaben sind mit dem Systempartner zu prüfen.</p></section>';
     if (abhsc_meta($id,'document')!=='') $out.='<section class="abhsc-panel"><h3>Unterlagen</h3>'.abhsc_external('Datenblatt / Dokumentation öffnen',abhsc_meta($id,'document')).'</section>';
     if(function_exists('abhscp_public_media'))$out.=abhscp_public_media($id).abhscp_selection_buttons($id).abhscp_selection_nav();
+    if(abhsp_guided_sales_url())$out.='<p><a class="abhsc-btn primary" href="'.esc_url(add_query_arg('system_product',$id,abhsp_guided_sales_url())).'">In Beratung übernehmen</a></p>';
     return $out;
 }
 function abhsc_shortcode() {
