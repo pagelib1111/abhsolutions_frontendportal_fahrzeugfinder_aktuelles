@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {normalize,toggle}=require('../abh-solutions-platform/assets/systempartner-selection.js');
+assert.deepEqual(normalize(['1',2,'02',0,'-1','abc','1234567890123456'],20),['1','2']);
+assert.deepEqual(normalize(null,3),[]);
+assert.deepEqual(normalize(['1','2','3','4'],3),['1','2','3']);
+assert.deepEqual(toggle(['1','2'],'2',3),{list:['1'],full:false});
+assert.deepEqual(toggle(['1','2'],'3',3),{list:['1','2','3'],full:false});
+assert.deepEqual(toggle(['1','2','3'],'4',3),{list:['1','2','3'],full:true});
+assert.deepEqual(toggle([],'<script>',3),{list:[],full:false});
+console.log('7 systempartner selection tests passed');
