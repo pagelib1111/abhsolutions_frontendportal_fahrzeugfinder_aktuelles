@@ -68,8 +68,11 @@ function abhnc_html($body,$root){
     try{if(!$d->loadHTML('<?xml encoding="UTF-8">'.$body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING))return array();$xp=new DOMXPath($d);
         foreach($xp->query('//meta[@name]') as $m)if(preg_match('/^(robots|googlebot|nutzi|abhnc)$/i',$m->getAttribute('name'))&&preg_match('/\b(noindex|noarchive|nosnippet|nofollow|none)\b/i',$m->getAttribute('content')))return array();
         foreach($xp->query('//script|//style|//noscript|//template') as $node)if($node->parentNode)$node->parentNode->removeChild($node);
+        // A same-origin HTML base may change relative link resolution (e.g. Contao). Never trust a foreign base.
+        $linkbase=$root;$base=$xp->query('//base[@href]/@href')->item(0);
+        if($base){$resolved=abhnc_link($root,$base->nodeValue);if($resolved)$linkbase=$resolved;}
         $out=array();$i=0;
-        foreach($xp->query('//article') as $article){if(++$i>40)break;$a=$xp->query('.//h1//a[@href]|.//h2//a[@href]|.//h3//a[@href]|.//h4//a[@href]',$article)->item(0);if(!$a)$a=$xp->query('.//a[@href][normalize-space(.)!=""]',$article)->item(0);if(!$a||preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;$p=$xp->query('.//p',$article)->item(0);$out[]=abhnc_candidate($root,$a->textContent,$a->getAttribute('href'),$p?$p->textContent:'');}
+        foreach($xp->query('//article') as $article){if(++$i>40)break;$a=$xp->query('.//h1//a[@href]|.//h2//a[@href]|.//h3//a[@href]|.//h4//a[@href]',$article)->item(0);if(!$a)$a=$xp->query('.//a[@href][normalize-space(.)!=""]',$article)->item(0);if(!$a||preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;$p=$xp->query('.//p',$article)->item(0);$out[]=abhnc_candidate($root,$a->textContent,abhnc_link($linkbase,$a->getAttribute('href')),$p?$p->textContent:'');}
         // News grids frequently use div/li cards rather than article elements; only linked headings, never navigation links.
         foreach($xp->query('//h2|//h3|//h4') as $heading){
             if(++$i>100)break;
@@ -85,11 +88,27 @@ function abhnc_html($body,$root){
                 }
             }
             if(!$a||preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;
-            $url=abhnc_link($root,$a->getAttribute('href'));
+            $url=abhnc_link($linkbase,$a->getAttribute('href'));
             if(!$url||abhnc_canonical($url)===abhnc_canonical($root))continue;
             $title=abhnc_text($heading->textContent,180);if(strlen($title)<12)continue;
             $box=$heading->parentNode;$p=$xp->query('.//p',$box)->item(0);
             $out[]=abhnc_candidate($root,$title,$url,$p?$p->textContent:'');
+        }
+        // Contao news cards on the verified KRESS overview use a linked span, not an h2/h3.
+        // Narrow adapter: exact official host and overview path, specific card and headline classes.
+        if(wp_parse_url($root,PHP_URL_HOST)==='www.kress.eu'&&wp_parse_url($root,PHP_URL_PATH)==='/de/news.html'){
+            $j=0;foreach($xp->query('//*[contains(concat(" ",normalize-space(@class)," ")," layout_acsi_news ") and contains(concat(" ",normalize-space(@class)," ")," layout_latest ")]') as $card){
+                if(++$j>40)break;
+                $a=$xp->query('.//*[contains(concat(" ",normalize-space(@class)," ")," news_startseite_uebersicht_headline ")]//a[@href]',$card)->item(0);
+                if(!$a||preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;
+                $url=abhnc_link($linkbase,$a->getAttribute('href'));
+                if(!$url||strpos(wp_parse_url($url,PHP_URL_PATH)?:'','/de/news/news-detail/')!==0)continue;
+                $snippet='';foreach($xp->query('.//a[@href]',$card) as $link){
+                    if($link->isSameNode($a)||preg_match('/\bnofollow\b/i',$link->getAttribute('rel'))||abhnc_link($linkbase,$link->getAttribute('href'))!==$url)continue;
+                    $value=abhnc_text($link->textContent,500);if(strlen($value)>strlen($snippet))$snippet=$value;
+                }
+                $out[]=abhnc_candidate($root,$a->textContent,$url,$snippet);
+            }
         }
         $rows=abhnc_unique($out);if($rows)return $rows;
         // A generic landing page is not a news article. Only explicit article metadata enables fallback.
@@ -98,7 +117,7 @@ function abhnc_html($body,$root){
         $title=$xp->query('//meta[@property="og:title"]/@content')->item(0)?:$xp->query('//title')->item(0);
         $desc=$xp->query('//meta[@property="og:description"]/@content')->item(0)?:$xp->query('//meta[@name="description"]/@content')->item(0);
         $canonical=$xp->query('//link[@rel="canonical"]/@href')->item(0);
-        $link=$canonical?$canonical->nodeValue:$root;
+        $link=$canonical?abhnc_link($linkbase,$canonical->nodeValue):$root;
         return abhnc_unique(array(abhnc_candidate($root,$title?$title->nodeValue:'',$link,$desc?$desc->nodeValue:'')));
     }finally{libxml_clear_errors();libxml_use_internal_errors($previous);}
 }

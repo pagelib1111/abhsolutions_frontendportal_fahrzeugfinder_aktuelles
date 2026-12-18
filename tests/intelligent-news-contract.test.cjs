@@ -5,7 +5,7 @@ const n=fs.readFileSync('abh-solutions-platform/includes/intelligent-news.php','
 const main=fs.readFileSync('abh-solutions-platform/abh-solutions-platform.php','utf8');
 const cockpit=fs.readFileSync('abh-solutions-platform/includes/sales-cockpit.php','utf8');
 const tests={
- 'isolated module and version':()=>{assert.match(main,/0\.9\.14-alpha\.2/);assert.match(main,/includes\/intelligent-news\.php/);},
+ 'isolated module and version':()=>{assert.match(main,/0\.9\.14-alpha\.2\.1/);assert.match(main,/includes\/intelligent-news\.php/);},
  'source management admin capability and nonce':()=>{assert.match(n,/current_user_can\('manage_options'\)/);assert.match(n,/check_admin_referer\('abhnc_sources'\)/);assert.match(n,/ABHNC_MAX_SOURCES=24/);},
  'source changes pause activation':()=>{assert.match(n,/\$old\['url'\]!==\$url\)\{\$rights=false;\$enabled=false;/);},
  'safe remote with DNS validation, no redirect, bounds':()=>{assert.match(n,/wp_safe_remote_get/);assert.match(n,/FILTER_FLAG_NO_PRIV_RANGE\|FILTER_FLAG_NO_RES_RANGE/);assert.match(n,/DNS_A\|DNS_AAAA/);assert.match(n,/'redirection'=>0/);assert.match(n,/limit_response_size/);},

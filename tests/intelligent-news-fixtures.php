@@ -37,5 +37,10 @@ $m=abhnc_catalog_mentions(array('title'=>'MAN TGE mit Kühlaufbau'),array('vehic
 $checks['explicit_model_mention']=$m['vehicles']===array(1);
 $checks['inactive_source_no_fetch']=is_wp_error(abhnc_read_candidates(array('enabled'=>false,'rights'=>false)));
 $checks['duplicate_existing_manual']=!empty(abhsp_news_posts())?abhnc_duplicate(abhnc_candidate($root,abhsp_news_posts()[0]->post_title,'/legacy','')):true;
+$kress='<html><head><base href="https://www.kress.eu/"><title>Übersicht</title></head><body><div class="layout_acsi_news layout_latest"><span class="news_startseite_uebersicht_headline"><a href="de/news/news-detail/fixture.html">Kühlkoffer als Testmeldung</a></span><a href="de/news/news-detail/fixture.html">Ein synthetischer Quellenhinweis.</a></div><div class="layout_acsi_news layout_latest"><span class="news_startseite_uebersicht_headline"><a href="https://other.example.org/de/news/news-detail/fixture.html">Fremder Link</a></span></div></body></html>';
+$cards=abhnc_html($kress,'https://www.kress.eu/de/news.html');
+$checks['kress_card_base']=count($cards)===1&&$cards[0]['url']==='https://www.kress.eu/de/news/news-detail/fixture.html'&&$cards[0]['snippet']==='Ein synthetischer Quellenhinweis.';
+$checks['kress_adapter_only_exact_source']=abhnc_html($kress,'https://news.example.org/news')===array();
+$checks['foreign_base_not_used']=abhnc_html('<html><head><base href="https://other.example.org/"></head><article><h2><a href="/news/a">Erste Testmeldung</a></h2></article></html>',$root)[0]['url']==='https://news.example.org/news/a';
 foreach($checks as $name=>$ok)if(!$ok)throw new RuntimeException('News test failed: '.$name);
 echo wp_json_encode($checks);
