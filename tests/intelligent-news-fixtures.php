@@ -1,5 +1,5 @@
 <?php
-/** Read-only integration fixture: execute in a loaded WP test site with Alpha 1 active (wp eval-file). */
+/** Read-only integration fixture: execute in a loaded WP test site with Alpha 2 active (wp eval-file). */
 if (!defined('ABSPATH')||!function_exists('abhnc_feed')) throw new RuntimeException('WordPress + ABH news module required.');
 $root='https://news.example.org/feed';
 $rss='<?xml version="1.0"?><rss version="2.0"><channel><title>Fixture</title><item><title>Testmeldung A</title><link>https://news.example.org/a?utm_source=x</link><description><![CDATA[<p>Ein öffentlicher Testhinweis.</p>]]></description><pubDate>Wed, 16 Dec 2026 10:00:00 GMT</pubDate></item><item><title>Andere Überschrift</title><link>https://news.example.org/a</link><description>Doppelt</description></item><item><title>Fremdlink</title><link>https://other.example.org/b</link></item><item><title>Testmeldung B</title><link>https://news.example.org/b</link></item></channel></rss>';
@@ -26,5 +26,16 @@ $checks=array(
  'classification'=>abhnc_classify(array('title'=>'Produktinnovation für Nutzfahrzeuge'))['kind']==='novelty',
  'max_candidates'=>count(abhnc_unique(array_map(function($i)use($root){return abhnc_candidate($root,'Test '.$i,'/test/'.$i,'');},range(1,20))))===8,
 );
+$grid='<html><head><title>News overview</title></head><body><nav><h2><a href="/contact">Kontakt zur Redaktion</a></h2></nav><div><h2><a href="/news/a">Kühlfahrzeuge für Lebensmitteltransporte</a></h2><p>Neuer Kühlaufbau</p></div><div><a href="/news/b"><h3>Mobile Werkstatt für Handwerk</h3></a></div><div><h2>Neue Pritsche für die Baustelle</h2><a href="/news/c">Weiterlesen</a></div><h2><a href="/news/d" rel="nofollow">Test mit nofollow</a></h2></body></html>';
+$cards=abhnc_html($grid,'https://news.example.org/news');
+$checks['html_heading_cards']=count($cards)===3&&$cards[0]['title']==='Kühlfahrzeuge für Lebensmitteltransporte'&&$cards[2]['url']==='https://news.example.org/news/c';
+$checks['generic_overview_not_article']=abhnc_html('<html><head><title>Nachrichtenübersicht</title></head></html>',$root)===array();
+$checks['explicit_single_article']=count(abhnc_html('<html><head><meta property="og:type" content="article"><title>Einzelmeldung</title></head></html>',$root))===1;
+$rel=abhnc_relevance(array('title'=>'Elektrotransporter für Lebensmittel und Kühltechnik'));
+$checks['relevance_topics']=$rel['level']==='hoch'&&in_array('Kühltransport',$rel['topics'],true)&&in_array('Elektromobilität',$rel['topics'],true);
+$m=abhnc_catalog_mentions(array('title'=>'MAN TGE mit Kühlaufbau'),array('vehicles'=>array(array('id'=>1,'base_vehicle'=>'MAN TGE'),array('id'=>2,'base_vehicle'=>'MAN TGX'))));
+$checks['explicit_model_mention']=$m['vehicles']===array(1);
+$checks['inactive_source_no_fetch']=is_wp_error(abhnc_read_candidates(array('enabled'=>false,'rights'=>false)));
+$checks['duplicate_existing_manual']=!empty(abhsp_news_posts())?abhnc_duplicate(abhnc_candidate($root,abhsp_news_posts()[0]->post_title,'/legacy','')):true;
 foreach($checks as $name=>$ok)if(!$ok)throw new RuntimeException('News test failed: '.$name);
 echo wp_json_encode($checks);

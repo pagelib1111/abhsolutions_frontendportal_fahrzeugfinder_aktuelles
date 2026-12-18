@@ -17,6 +17,16 @@ function unionSelection(saved,selected){
 function prioritizeLessons(lessons,gaps,progress){
  return (Array.isArray(lessons)?lessons:[]).filter(l=>l&&typeof l.title==='string'&&typeof l.key==='string'&&typeof l.url==='string').map((l,i)=>({lesson:l,index:i,score:(gaps?.[l.topic]||0)+(progress?.[l.key]?.passed===false?100:0)-(progress?.[l.key]?.passed===true?100:0)})).sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,3).map(x=>x.lesson);
 }
+const NEWS_TOPICS=Object.freeze({
+ 'Handwerk / Service':['Handwerk & Service'], 'Bau / GaLaBau':['Bau & Kommunal'], 'Kommunal / Entsorgung':['Bau & Kommunal'],
+ 'Logistik / Zustellung':['Logistik & Zustellung'], 'Lebensmittel / Kühltransport':['Kühltransport'], 'Handel / Event':['Weiterbildung & Messe']
+});
+function prioritizeNews(news,industry){
+ const wanted=NEWS_TOPICS[industry]||[];
+ return (Array.isArray(news)?news:[]).filter(n=>n&&typeof n.title==='string'&&typeof n.url==='string').slice(0,15)
+ .map((n,i)=>({n,i,score:Array.isArray(n.topics)?n.topics.filter(t=>wanted.includes(t)).length:0}))
+ .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3).map(x=>({...x.n,related:x.score>0}));
+}
 const COMPARE_FIELDS=[['status_label','Verfügbarkeit laut Katalog'],['base_vehicle','Basisfahrzeug'],['body_type','Aufbau'],['antriebsart','Antrieb'],['zulaessiges_gesamtgewicht','Zulässiges Gesamtgewicht'],['nutzlast','Nutzlast'],['fahrzeughoehe','Fahrzeughöhe'],['laderaumlaenge','Laderaumlänge'],['anzahl_sitzplaetze','Sitzplätze'],['fuehrerscheinklasse','Fahrerlaubnisklasse']];
 function displayValue(value){if(Array.isArray(value))return value.filter(x=>typeof x==='string'&&x.trim()).join(', ')||'Nicht angegeben';return (typeof value==='string'&&value.trim())||(typeof value==='number'&&Number.isFinite(value))?String(value):'Nicht angegeben';}
 function comparisonRows(catalog,selection,ctx){
@@ -61,7 +71,7 @@ function offerLines(ctx,rows,products,tasks,done){
  section('Vor einer Angebotsabgabe',['Preis und Leistungsumfang schriftlich klären.','Verfügbarkeit, Liefertermin und technische Auslegung bestätigen lassen.']);
  return lines;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={clean,nextStep,matches,ids,unionSelection,prioritizeLessons,comparisonRows,workflowTasks,recommendations,offerLines};
+if(typeof module!=='undefined'&&module.exports)module.exports={clean,nextStep,matches,ids,unionSelection,prioritizeLessons,prioritizeNews,comparisonRows,workflowTasks,recommendations,offerLines};
 if(typeof document==='undefined')return;
 function init(root){
   const $=s=>root.querySelector(s), $$=s=>Array.from(root.querySelectorAll(s));
@@ -150,6 +160,12 @@ function init(root){
     showList('vehicles',unionSelection(savedVehicles,summary?.vehicle?[summary.vehicle]:[]));showList('products',unionSelection(savedProducts,summary?.systems));
     const productLink=$('[data-abhcp-product-link]');if(productLink){const u=new URL(productLink.href);u.searchParams.delete('abhsc_view');u.searchParams.delete('abhsc_ids');if(savedProducts.length){u.searchParams.set('abhsc_view','favorites');u.searchParams.set('abhsc_ids',savedProducts.join(','));}productLink.href=u.href;productLink.textContent=savedProducts.length?'Produktmerkliste öffnen →':'Systempartner Center öffnen →';}
     $('[data-abhcp-nutzi-tip]').textContent=present&&summary.warnings.length?'Mögliche Fachfrage: '+summary.warnings[0]+'. Prüfen Sie fachliche Anforderungen mit NUTZI oder dem zuständigen Fachpartner.':'Klärungsbedarf mit NUTZI besprechen – Ihre Frage geben Sie selbst ein.';
+    const newsList=$('[data-abhcp-news-list]'),newsHint=$('[data-abhcp-news-hint]');
+    if(newsList&&Array.isArray(catalog.news)&&catalog.news.length){
+      const chosen=prioritizeNews(catalog.news,summary?.industry);
+      newsList.replaceChildren(...chosen.map(n=>{const li=el('li');li.append(link(n.title,n.url),el('small',' · '+(n.date||'')+(n.related?' · Themenbezug':'')));return li;}));
+      if(newsHint){newsHint.hidden=!chosen.some(n=>n.related);newsHint.textContent='Nach Themen Ihrer lokalen Beratung sortiert; keine technische Eignungsaussage.';}
+    }
     showLessons();showMakers();workflowDraw();
   }
   try{const raw=localStorage.getItem(KEY);if(raw!==null){const parsed=JSON.parse(raw);state=clean(parsed,stepIds,moduleIds);makers=ids(parsed?.makers);save.checked=true;}}catch(e){status.textContent='Lokale Speicherung ist nicht verfügbar.';}

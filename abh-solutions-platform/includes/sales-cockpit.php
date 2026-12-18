@@ -49,6 +49,7 @@ function abhcp_catalog(){
     foreach($q->posts as $p)if(abhsc_public_product($p->ID))$out['products'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>abhsc_url(array('abhsc_view'=>'product','abhsc_id'=>$p->ID)));
     foreach(array_slice(abhsp_maker_posts(),0,200) as $p)$out['makers'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>abhsp_maker_url($p->ID));
     $public=abhsp_guided_sales_catalog();
+    $out['news']=function_exists('abhnc_public_news_catalog')?abhnc_public_news_catalog():array();
     $out['comparison']=$public['vehicles'];
     $out['comparison_limited']=$public['limited'];
     $out['product_candidates']=$public['systems']['products']??array();

@@ -70,7 +70,31 @@ function abhnc_html($body,$root){
         foreach($xp->query('//script|//style|//noscript|//template') as $node)if($node->parentNode)$node->parentNode->removeChild($node);
         $out=array();$i=0;
         foreach($xp->query('//article') as $article){if(++$i>40)break;$a=$xp->query('.//h1//a[@href]|.//h2//a[@href]|.//h3//a[@href]|.//h4//a[@href]',$article)->item(0);if(!$a)$a=$xp->query('.//a[@href][normalize-space(.)!=""]',$article)->item(0);if(!$a||preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;$p=$xp->query('.//p',$article)->item(0);$out[]=abhnc_candidate($root,$a->textContent,$a->getAttribute('href'),$p?$p->textContent:'');}
+        // News grids frequently use div/li cards rather than article elements; only linked headings, never navigation links.
+        foreach($xp->query('//h2|//h3|//h4') as $heading){
+            if(++$i>100)break;
+            if($xp->query('ancestor::nav|ancestor::header|ancestor::footer|ancestor::aside',$heading)->length)continue;
+            $a=$xp->query('.//a[@href]|ancestor::a[@href][1]',$heading)->item(0);
+            if(!$a){
+                $box=$heading->parentNode;
+                for($depth=0;$box instanceof DOMElement&&$depth<3;$depth++,$box=$box->parentNode){
+                    if(in_array(strtolower($box->tagName),array('body','main','section','html'),true))break;
+                    if($xp->query('.//h2|.//h3|.//h4',$box)->length>1)break;
+                    $links=$xp->query('.//a[@href]',$box);
+                    if($links->length===1){$a=$links->item(0);break;}
+                }
+            }
+            if(!$a||preg_match('/\bnofollow\b/i',$a->getAttribute('rel')))continue;
+            $url=abhnc_link($root,$a->getAttribute('href'));
+            if(!$url||abhnc_canonical($url)===abhnc_canonical($root))continue;
+            $title=abhnc_text($heading->textContent,180);if(strlen($title)<12)continue;
+            $box=$heading->parentNode;$p=$xp->query('.//p',$box)->item(0);
+            $out[]=abhnc_candidate($root,$title,$url,$p?$p->textContent:'');
+        }
         $rows=abhnc_unique($out);if($rows)return $rows;
+        // A generic landing page is not a news article. Only explicit article metadata enables fallback.
+        $og=$xp->query('//meta[@property="og:type"]/@content')->item(0);
+        if(!$og||strtolower($og->nodeValue)!=='article')return array();
         $title=$xp->query('//meta[@property="og:title"]/@content')->item(0)?:$xp->query('//title')->item(0);
         $desc=$xp->query('//meta[@property="og:description"]/@content')->item(0)?:$xp->query('//meta[@name="description"]/@content')->item(0);
         $canonical=$xp->query('//link[@rel="canonical"]/@href')->item(0);
@@ -120,11 +144,44 @@ function abhnc_classify($row){
     if(preg_match('/\b(Partnerschaft|Kooperation|Netzwerk)\b/iu',$text))return array('kind'=>'other','category'=>'ABH-Netzwerk');
     return array('kind'=>'other','category'=>'Branche & Wissen');
 }
+/** Rule-based relevance, not a technical suitability statement or AI inference. */
+function abhnc_relevance($row){
+    $text=abhnc_text(($row['title']??'').' '.($row['snippet']??''),680);
+    $rules=array('Kühltransport'=>'kühl|tiefkühl|temperaturgeführt|frischdienst|lebensmittel',
+        'Handwerk & Service'=>'handwerk|werkstatt|serviceausbau|fahrzeugeinrichtung|regalsystem',
+        'Bau & Kommunal'=>'kipper|baustelle|kommunal|pritsche|winterdienst',
+        'Logistik & Zustellung'=>'logistik|zustellung|kurier|paket|ladebordwand|ladungs­sicherung|ladungssicherung',
+        'Elektromobilität'=>'elektro|batterie|ladeinfrastruktur|emissionsfrei',
+        'Fahrzeug & Aufbau'=>'transporter|nutzfahrzeug|fahrzeugaufbau|kofferaufbau|fahrgestell',
+        'Weiterbildung & Messe'=>'schulung|training|weiterbildung|messe|fachveranstaltung');
+    $topics=array();foreach($rules as $label=>$pattern)if(preg_match('/(?:'.$pattern.')/iu',$text))$topics[]=$label;
+    return array('topics'=>$topics,'level'=>count($topics)>1?'hoch':($topics?'mittel':'allgemein'));
+}
+/** Suggestions based solely on literal catalog name/model mentions; editorial review remains required. */
+function abhnc_catalog_mentions($row,$catalog){
+    $text=abhnc_text(($row['title']??'').' '.($row['snippet']??''),680);$matches=array();
+    foreach(array('vehicles','products','makers') as $type){
+        $matches[$type]=array();
+        foreach(array_slice($catalog[$type]??array(),0,200) as $item){
+            $name=abhnc_text(!empty($item['base_vehicle'])?$item['base_vehicle']:($item['title']??''),120);
+            if(strlen($name)<6||empty($item['id']))continue;
+            if(preg_match('/(?<![\pL\pN])'.preg_quote($name,'/').'(?![\pL\pN])/iu',$text))$matches[$type][]=(int)$item['id'];
+            if(count($matches[$type])>=5)break;
+        }
+    }
+    return $matches;
+}
+function abhnc_live_mentions($row){
+    if(!function_exists('abhsp_guided_sales_catalog')||!function_exists('abhsp_maker_posts'))return array();
+    static $catalog=null;if($catalog===null){$c=abhsp_guided_sales_catalog();$makers=array();foreach(array_slice(abhsp_maker_posts(),0,200) as $p)if($p->post_status==='publish'&&$p->post_password==='')$makers[]=array('id'=>$p->ID,'title'=>$p->post_title);$catalog=array('vehicles'=>$c['vehicles']??array(),'products'=>$c['systems']['products']??array(),'makers'=>$makers);}
+    return abhnc_catalog_mentions($row,$catalog);
+}
 function abhnc_import_row($row,$s,$id,$allow_ai=false){
     if(abhnc_duplicate($row))return 0;
     $summary='';$mode='manual';$suggestion=abhnc_classify($row);$kind=($s['kind']??'auto')==='auto'?$suggestion['kind']:$s['kind'];
     if($allow_ai&&!empty($s['ai'])){$result=abhnc_ai_summary($row);if(!is_wp_error($result)){$summary=$result;$mode='ai';}else $mode='ai_failed';}
     $meta=array('_abhnc_hash'=>$row['hash'],'_abhnc_title_hash'=>$row['title_hash'],'_abhnc_source_id'=>$id,'_abhnc_source_label'=>$s['label'],'_abhnc_source_url'=>$row['url'],'_abhnc_source_date'=>$row['date'],'_abhnc_imported'=>gmdate('c'),'_abhnc_snippet'=>$row['snippet'],'_abhnc_summary_mode'=>$mode,'_abhsp_news_no_assist'=>'1','_abhsp_news_kind'=>$kind);
+    $meta['_abhnc_relevance']=abhnc_relevance($row);$meta['_abhnc_mentions']=abhnc_live_mentions($row);
     $maker=absint($s['maker']??0);if($maker&&get_post_type($maker)==='abh_manufacturer'&&get_post_status($maker)==='publish')$meta['_abhsp_manufacturer_id']=$maker;
     $post=wp_insert_post(array('post_type'=>'abh_update','post_status'=>'pending','post_title'=>wp_slash($row['title']),'post_content'=>wp_slash(esc_html($summary)),'post_excerpt'=>wp_slash($summary),'meta_input'=>wp_slash($meta)),true);
     if(is_wp_error($post)||!$post)return -1;
@@ -136,27 +193,52 @@ function abhnc_lock(){
     if((int)get_option('abhnc_run_lock')>time()-600)return false;
     delete_option('abhnc_run_lock');return add_option('abhnc_run_lock',time(),'','no');
 }
+/** Fetch exactly the configured, authorized source; preview and import share every safety check. */
+function abhnc_read_candidates($s){
+    if(empty($s['enabled'])||empty($s['rights']))return new WP_Error('abhnc_inactive','Quelle nicht aktiviert oder berechtigt.');
+        $root=abhnc_url($s['url']);if(!$root)return new WP_Error('abhnc_fetch','Ungültige Quelle.');
+        $robots=abhnc_fetch(abhnc_origin($root).'/robots.txt',65536);
+        if(is_wp_error($robots)||!in_array(wp_remote_retrieve_response_code($robots),array(200,404,410),true))return new WP_Error('abhnc_fetch','robots.txt nicht prüfbar; kein Import.');
+        $rules=wp_remote_retrieve_response_code($robots)===200?wp_remote_retrieve_body($robots):'';
+        if(strlen($rules)>=65536||!abhnc_robots_allowed($rules,(wp_parse_url($root,PHP_URL_PATH)?:'/').(wp_parse_url($root,PHP_URL_QUERY)?'?'.wp_parse_url($root,PHP_URL_QUERY):'')))return new WP_Error('abhnc_fetch','robots.txt schließt Abruf aus.');
+        $r=abhnc_fetch($root,524288);if(is_wp_error($r)||wp_remote_retrieve_response_code($r)!==200)return new WP_Error('abhnc_fetch','Quelle nicht erreichbar (keine Weiterleitungen).');
+        if(preg_match('/\b(noindex|noarchive|nosnippet|nofollow|none)\b/i',implode(' ',(array)wp_remote_retrieve_header($r,'x-robots-tag'))))return new WP_Error('abhnc_fetch','Quelle untersagt Import.');
+        $body=wp_remote_retrieve_body($r);$type=strtolower(implode(' ',(array)wp_remote_retrieve_header($r,'content-type')));
+        if(strlen($body)>=524288)return new WP_Error('abhnc_fetch','Quelle zu groß.');
+        $html=$s['type']==='html';if($html&&strpos($type,'text/html')!==0)return new WP_Error('abhnc_fetch','Kein HTML-Dokument.');
+        if(!$html&&!preg_match('~(?:rss\+xml|atom\+xml|application/xml|text/xml)~',$type))return new WP_Error('abhnc_fetch','Kein RSS-/Atom-XML-Dokument.');
+        $rows=$html?abhnc_html($body,$root):abhnc_feed($body,$root);
+        $allowed=array();foreach($rows as $row)if(abhnc_robots_allowed($rules,(wp_parse_url($row['url'],PHP_URL_PATH)?:'/').(wp_parse_url($row['url'],PHP_URL_QUERY)?'?'.wp_parse_url($row['url'],PHP_URL_QUERY):'')))$allowed[]=$row;
+        return $allowed;
+}
+function abhnc_log($id,$mode,$message){
+    $log=get_option('abhnc_log_v1',array());if(!is_array($log))$log=array();
+    array_unshift($log,array('time'=>time(),'source'=>sanitize_key($id),'mode'=>$mode,'result'=>abhnc_text($message,250)));
+    update_option('abhnc_log_v1',array_slice($log,0,50),false);
+}
+function abhnc_preview($id){
+    $s=abhnc_sources()[$id]??null;if(!$s||empty($s['enabled'])||empty($s['rights']))return 'Quelle nicht aktiviert oder berechtigt.';
+    if(!abhnc_lock())return 'Import läuft bereits.';
+    $key='abhnc_preview_'.get_current_user_id();delete_transient($key);
+    try{
+        $rows=abhnc_read_candidates($s);
+        if(is_wp_error($rows)){$msg=$rows->get_error_message();abhnc_log($id,'Vorschau',$msg);return $msg;}
+        $preview=array();foreach($rows as $row)$preview[]=array('title'=>$row['title'],'url'=>$row['url'],'duplicate'=>abhnc_duplicate($row),'relevance'=>abhnc_relevance($row));
+        set_transient($key,array('id'=>$id,'url'=>$s['url'],'rows'=>$preview),300);
+        $msg=count($preview).' Kandidaten in der Vorschau; keine Meldungen gespeichert.';abhnc_log($id,'Vorschau',$msg);return $msg;
+    }finally{delete_option('abhnc_run_lock');}
+}
 function abhnc_run($id){
     $sources=abhnc_sources();$s=$sources[$id]??null;if(!$s||empty($s['enabled'])||empty($s['rights']))return 'Quelle nicht aktiviert oder berechtigt.';
     if(!abhnc_lock())return 'Import läuft bereits.';
     $message='Import abgebrochen.';try{
-        $root=abhnc_url($s['url']);if(!$root)return $message='Ungültige Quelle.';
-        $robots=abhnc_fetch(abhnc_origin($root).'/robots.txt',65536);
-        if(is_wp_error($robots)||!in_array(wp_remote_retrieve_response_code($robots),array(200,404,410),true))return $message='robots.txt nicht prüfbar; kein Import.';
-        $rules=wp_remote_retrieve_response_code($robots)===200?wp_remote_retrieve_body($robots):'';
-        if(strlen($rules)>=65536||!abhnc_robots_allowed($rules,(wp_parse_url($root,PHP_URL_PATH)?:'/').(wp_parse_url($root,PHP_URL_QUERY)?'?'.wp_parse_url($root,PHP_URL_QUERY):'')))return $message='robots.txt schließt Abruf aus.';
-        $r=abhnc_fetch($root,524288);if(is_wp_error($r)||wp_remote_retrieve_response_code($r)!==200)return $message='Quelle nicht erreichbar (keine Weiterleitungen).';
-        if(preg_match('/\b(noindex|noarchive|nosnippet|nofollow|none)\b/i',implode(' ',(array)wp_remote_retrieve_header($r,'x-robots-tag'))))return $message='Quelle untersagt Import.';
-        $body=wp_remote_retrieve_body($r);$type=strtolower(implode(' ',(array)wp_remote_retrieve_header($r,'content-type')));
-        if(strlen($body)>=524288)return $message='Quelle zu groß.';
-        $html=$s['type']==='html';if($html&&strpos($type,'text/html')!==0)return $message='Kein HTML-Dokument.';
-        if(!$html&&!preg_match('~(?:rss\+xml|atom\+xml|application/xml|text/xml)~',$type))return $message='Kein RSS-/Atom-XML-Dokument.';
-        $rows=$html?abhnc_html($body,$root):abhnc_feed($body,$root);$new=0;$dupes=0;$errors=0;$ai_budget=1;
-        foreach($rows as $row){if(!abhnc_robots_allowed($rules,wp_parse_url($row['url'],PHP_URL_PATH)?:'/'))continue;$fresh=abhnc_sources()[$id]??null;if(!$fresh||empty($fresh['enabled'])||empty($fresh['rights'])||$fresh['url']!==$s['url'])break;
+        $rows=abhnc_read_candidates($s);if(is_wp_error($rows))return $message=$rows->get_error_message();
+        $new=0;$dupes=0;$errors=0;$ai_budget=1;
+        foreach($rows as $row){$fresh=abhnc_sources()[$id]??null;if(!$fresh||empty($fresh['enabled'])||empty($fresh['rights'])||$fresh['url']!==$s['url'])break;
             if(abhnc_duplicate($row)){$dupes++;continue;}$allow=$ai_budget>0&&!empty($fresh['ai'])&&abhnc_ai_available()&&$row['snippet']!=='';if($allow)$ai_budget--;
             $n=abhnc_import_row($row,$fresh,$id,$allow);if($n>0)$new++;elseif($n===0)$dupes++;else $errors++;
         }return $message=count($rows).' Kandidaten · '.$new.' zur Prüfung · '.$dupes.' Dubletten · '.$errors.' Fehler.';
-    }finally{$current=abhnc_sources();if(isset($current[$id])&&$current[$id]['url']===$s['url']){$current[$id]['last']=time();$current[$id]['result']=$message;update_option(ABHNC_SOURCES,$current,false);}delete_option('abhnc_run_lock');}
+    }finally{$current=abhnc_sources();if(isset($current[$id])&&$current[$id]['url']===$s['url']){$current[$id]['last']=time();$current[$id]['result']=$message;update_option(ABHNC_SOURCES,$current,false);}abhnc_log($id,'Import',$message);delete_option('abhnc_run_lock');}
 }
 add_action('init',function(){foreach(abhnc_sources() as $s)if(!empty($s['enabled'])&&!empty($s['rights'])&&!empty($s['period'])){if(!wp_next_scheduled(ABHNC_CRON))wp_schedule_event(time()+600,'hourly',ABHNC_CRON);return;}if(wp_next_scheduled(ABHNC_CRON))wp_clear_scheduled_hook(ABHNC_CRON);},35);
 register_deactivation_hook(ABHSP_FILE,function(){wp_clear_scheduled_hook(ABHNC_CRON);});
@@ -170,6 +252,7 @@ add_action('admin_post_abhnc_source',function(){
     if(!current_user_can('manage_options'))wp_die('Kein Zugriff.','',array('response'=>403));
     check_admin_referer('abhnc_sources');
     $mode=abhnc_post_value('mode');$id=sanitize_key(abhnc_post_value('source_id'));$sources=abhnc_sources();
+    if($mode==='preview'){abhnc_admin_redirect(abhnc_preview($id));}
     if($mode==='run'){if(!isset($sources[$id]))abhnc_admin_redirect('Quelle nicht gefunden.');abhnc_admin_redirect(abhnc_run($id));}
     if($mode==='pause'){if(isset($sources[$id])){$sources[$id]['enabled']=false;update_option(ABHNC_SOURCES,$sources,false);}abhnc_admin_redirect('Quelle pausiert; Meldungen bleiben erhalten.');}
     if($mode==='remove'){if(isset($sources[$id])&&empty($sources[$id]['enabled'])){unset($sources[$id]);update_option(ABHNC_SOURCES,$sources,false);abhnc_admin_redirect('Quellenkonfiguration entfernt. Meldungen bleiben erhalten.');}abhnc_admin_redirect('Bitte zuerst die Quelle pausieren.');}
@@ -214,7 +297,7 @@ function abhnc_admin(){
     foreach(array('Quellen'=>count($sources),'Redaktion (alle offenen Meldungen)'=>(int)($counts->pending??0)+(int)($counts->draft??0),'Veröffentlicht'=>(int)($counts->publish??0),'KI'=>$ai?'Verfügbar':'Nicht konfiguriert') as $label=>$value)echo '<div class="card" style="min-width:150px;margin:0;padding:16px"><strong style="font-size:22px">'.esc_html($value).'</strong><p>'.esc_html($label).'</p></div>';echo '</div>';
     echo '<h2>Quellenverwaltung</h2><p>RSS/Atom: Feed-Adresse. HTML: exakt eine öffentliche Nachrichtenübersicht oder ein Artikel; keine rekursive Verfolgung. Maximal acht Kandidaten pro Abruf. Kein Abruf ohne aktive, ausdrücklich berechtigte Quelle.</p>';
     echo '<table class="widefat striped"><thead><tr><th>Quelle</th><th>Status / Intervall</th><th>Letzter Abruf</th><th>Aktionen</th></tr></thead><tbody>';
-    foreach($sources as $id=>$row){echo '<tr><td><strong>'.esc_html($row['label']).'</strong><br><span style="overflow-wrap:anywhere">'.esc_html($row['url']).'</span></td><td>'.esc_html(!empty($row['enabled'])?'Aktiv':'Pausiert').' · '.esc_html((int)$row['period']?((int)$row['period']/3600).' h':'manuell').'</td><td>'.esc_html(!empty($row['last'])?wp_date('d.m.Y H:i',(int)$row['last']):'Noch nie').'<br>'.esc_html($row['result']??'').'</td><td><a class="button" href="'.esc_url(abhnc_admin_url(array('source'=>$id))).'">Bearbeiten</a> ';if(!empty($row['enabled'])){abhnc_action_form($id,'run','Jetzt abrufen');abhnc_action_form($id,'pause','Pausieren');}else abhnc_action_form($id,'remove','Quelle entfernen');echo '</td></tr>';}
+    foreach($sources as $id=>$row){echo '<tr><td><strong>'.esc_html($row['label']).'</strong><br><span style="overflow-wrap:anywhere">'.esc_html($row['url']).'</span></td><td>'.esc_html(!empty($row['enabled'])?'Aktiv':'Pausiert').' · '.esc_html((int)$row['period']?((int)$row['period']/3600).' h':'manuell').'</td><td>'.esc_html(!empty($row['last'])?wp_date('d.m.Y H:i',(int)$row['last']):'Noch nie').'<br>'.esc_html($row['result']??'').'</td><td><a class="button" href="'.esc_url(abhnc_admin_url(array('source'=>$id))).'">Bearbeiten</a> ';if(!empty($row['enabled'])){abhnc_action_form($id,'preview','Vorschau');abhnc_action_form($id,'run','Zur Prüfung importieren');abhnc_action_form($id,'pause','Pausieren');}else abhnc_action_form($id,'remove','Quelle entfernen');echo '</td></tr>';}
     if(!$sources)echo '<tr><td colspan="4">Noch keine Quellen eingerichtet. Es werden keine externen Seiten automatisch kontaktiert.</td></tr>';
     echo '</tbody></table><h2>'.($edit?'Quelle bearbeiten':'Neue Quelle').'</h2><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('abhnc_sources');echo '<input type="hidden" name="action" value="abhnc_source"><input type="hidden" name="mode" value="save"><input type="hidden" name="source_id" value="'.esc_attr($edit).'"><p><label>Quellenname<br><input name="label" required maxlength="80" class="regular-text" value="'.esc_attr($s['label']??'').'"></label></p><p><label>Öffentliche HTTPS-Adresse<br><input name="source_url" required type="url" maxlength="1000" class="large-text" value="'.esc_attr($s['url']??'').'"></label></p>';
     abhnc_select('source_type','Quellentyp',array('rss'=>'RSS / Atom','html'=>'HTML-Nachrichtenseite'),$s['type']??'rss');abhnc_select('period','Abrufintervall',array(0=>'Nur manuell',21600=>'Alle 6 Stunden',43200=>'Alle 12 Stunden',86400=>'Täglich'),$s['period']??0);
@@ -223,6 +306,13 @@ function abhnc_admin(){
     $makers=array(0=>'ABH / ohne Hersteller');foreach(get_posts(array('post_type'=>'abh_manufacturer','post_status'=>'publish','has_password'=>false,'numberposts'=>100,'orderby'=>'title','order'=>'ASC')) as $m)$makers[$m->ID]=$m->post_title;abhnc_select('maker','Aufbauhersteller',$makers,$s['maker']??0);
     foreach(array('rights'=>'Ich darf diese öffentliche Quelle abrufen und daraus redaktionell eigene Meldungen erstellen.','enabled'=>'Quelle aktivieren (erlaubt manuelle und konfigurierte automatische Abrufe).','ai'=>'Optional: öffentliche Überschrift und maximal 500 Zeichen Quellenhinweis an OpenAI übermitteln (kostenpflichtig, wenn konfiguriert).') as $k=>$label)echo '<p><label><input type="checkbox" name="'.esc_attr($k).'" value="1" '.checked(!empty($s[$k]),true,false).'> '.esc_html($label).'</label></p>';
     submit_button('Quelle speichern');if($edit)echo '<a href="'.esc_url(abhnc_admin_url()).'">Neue Quelle anlegen</a>';echo '</form>';
+    $preview=get_transient('abhnc_preview_'.get_current_user_id());
+    if(is_array($preview)&&isset($sources[$preview['id']])&&($preview['url']??'')===$sources[$preview['id']]['url']&&!empty($sources[$preview['id']]['enabled'])&&!empty($sources[$preview['id']]['rights'])){
+        echo '<h2>Importvorschau</h2><p>Keine Beiträge gespeichert. Themen sind automatische Vorschläge, keine Eignungsbewertung.</p><table class="widefat striped"><thead><tr><th>Meldung</th><th>Vertriebsrelevanz</th><th>Status</th></tr></thead><tbody>';
+        foreach($preview['rows'] as $r)echo '<tr><td><a href="'.esc_url($r['url']).'" target="_blank" rel="noopener noreferrer">'.esc_html($r['title']).'</a></td><td>'.esc_html($r['relevance']['level'].' · '.implode(', ',$r['relevance']['topics'])).'</td><td>'.esc_html($r['duplicate']?'Bereits vorhanden':'Neu').'</td></tr>';
+        if(!$preview['rows'])echo '<tr><td colspan="3">Keine geeigneten Artikel erkannt.</td></tr>';echo '</tbody></table>';
+    }
+    $log=get_option('abhnc_log_v1',array());if(is_array($log)&&$log){echo '<h2>Abrufprotokoll</h2><table class="widefat striped"><thead><tr><th>Zeit</th><th>Quelle</th><th>Aktion</th><th>Ergebnis</th></tr></thead><tbody>';foreach(array_slice($log,0,20) as $entry)echo '<tr><td>'.esc_html(wp_date('d.m.Y H:i',$entry['time'])).'</td><td>'.esc_html($sources[$entry['source']]['label']??'Entfernte Quelle').'</td><td>'.esc_html($entry['mode']).'</td><td>'.esc_html($entry['result']).'</td></tr>';echo '</tbody></table>';}
     echo '<h2>Redaktionelle Prüfung</h2><p>Maximal 30 aktuelle Importentwürfe. Originalquellenhinweis bleibt im Backend. Texte selbst verfassen oder KI-Vorschlag prüfen. Freigabe erfolgt im WordPress-Beitragseditor.</p><table class="widefat striped"><thead><tr><th>Meldung</th><th>Quelle / Stand</th><th>Zusammenfassung</th><th>Aktion</th></tr></thead><tbody>';
     foreach($pending as $p){$mode=get_post_meta($p->ID,'_abhnc_summary_mode',true);$url=abhnc_url(get_post_meta($p->ID,'_abhnc_source_url',true));echo '<tr><td>'.esc_html($p->post_title).'</td><td>'.esc_html(get_post_meta($p->ID,'_abhnc_source_label',true)).' · '.esc_html(get_post_meta($p->ID,'_abhnc_source_date',true)).($url?'<br><a href="'.esc_url($url).'" target="_blank" rel="noopener noreferrer">Originalquelle</a>':'').'</td><td>'.esc_html($mode==='ai'?'KI-Entwurf – prüfen':($mode==='ai_failed'?'KI fehlgeschlagen – manuell bearbeiten':'Manuell bearbeiten')).'</td><td><a class="button button-primary" href="'.esc_url(get_edit_post_link($p->ID,'raw')).'">Prüfen &amp; bearbeiten</a>';
         $src=$sources[get_post_meta($p->ID,'_abhnc_source_id',true)]??null;if($ai&&$src&&!empty($src['ai'])&&!empty($src['rights'])&&!empty($src['enabled'])&&trim($p->post_content)===''&&trim($p->post_excerpt)===''){echo '<form style="margin-top:5px" method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('abhnc_summary_'.$p->ID);echo '<input type="hidden" name="action" value="abhnc_summary"><input type="hidden" name="post_id" value="'.esc_attr($p->ID).'"><button type="submit" class="button">KI-Entwurf erstellen</button></form>';}echo '</td></tr>';}
@@ -243,12 +333,24 @@ add_action('add_meta_boxes_abh_update',function($p){
 function abhnc_review_box($p){
     $url=abhnc_url(get_post_meta($p->ID,'_abhnc_source_url',true));$source=get_post_meta($p->ID,'_abhnc_source_label',true);
     echo '<p><strong>Quelle:</strong> '.esc_html($source).' '.($url?'<a href="'.esc_url($url).'" target="_blank" rel="noopener noreferrer">Original ansehen</a>':'').'</p><p><strong>Quellenhinweis (nur intern):</strong> '.esc_html(get_post_meta($p->ID,'_abhnc_snippet',true)).'</p><p>Eigene kurze Zusammenfassung im Editor verfassen oder KI-Vorschlag fachlich prüfen und überarbeiten. Bei Freigabe in NUTZI zusätzlich das bestehende Nachrichtenfeld aktivieren. Quelle wird auf der Detailseite angezeigt.</p>';
+    $rel=get_post_meta($p->ID,'_abhnc_relevance',true);$mentions=get_post_meta($p->ID,'_abhnc_mentions',true);
+    if(is_array($rel))echo '<p><strong>Vertriebsrelevanz (Vorschlag):</strong> '.esc_html($rel['level'].' · '.implode(', ',$rel['topics'])).'</p>';
+    if(is_array($mentions)){echo '<p><strong>Erkannte Katalognennungen (keine Kompatibilitätsaussage):</strong></p><ul>';foreach($mentions as $ids)foreach($ids as $id){$item=get_post($id);if($item&&$item->post_status==='publish'&&$item->post_password==='')echo '<li>'.esc_html($item->post_title).'</li>';}echo '</ul>';}
     if($p->post_status!=='publish'){wp_nonce_field('abhnc_review_'.$p->ID,'abhnc_review_nonce');echo '<label><input type="checkbox" name="abhnc_reviewed" value="1"> Ich habe Quelle, Rechte, Fakten und eigenständige Zusammenfassung geprüft und gebe die Meldung zur Veröffentlichung frei.</label>';}
 }
 add_action('transition_post_status',function($new,$old,$p){if($new==='publish'&&$old!=='publish'&&$p->post_type==='abh_update'&&get_post_meta($p->ID,'_abhnc_hash',true)){update_post_meta($p->ID,'_abhnc_reviewed_at',gmdate('c'));update_post_meta($p->ID,'_abhnc_reviewed_by',get_current_user_id());}},10,3);
 /** Source provenance only on published imported details; no private excerpts displayed. */
 add_filter('the_content',function($content){if(!is_singular('abh_update')||!in_the_loop()||!is_main_query()||post_password_required())return $content;$id=get_the_ID();if(get_post_status($id)!=='publish'||!get_post_meta($id,'_abhnc_hash',true))return $content;$url=abhnc_url(get_post_meta($id,'_abhnc_source_url',true));if(!$url)return $content;$label=get_post_meta($id,'_abhnc_source_label',true);$date=get_post_meta($id,'_abhnc_source_date',true);return $content.'<p class="abhsp-news-byline">Quelle: <a href="'.esc_url($url).'" target="_blank" rel="noopener noreferrer">'.esc_html($label?:'Originalmeldung').'</a>'.($date?' · '.esc_html($date):'').'</p>';},30);
+function abhnc_public_news_catalog(){
+    $rows=array();foreach(array_slice(abhsp_news_posts(),0,15) as $p){
+        if($p->post_status!=='publish'||$p->post_password!=='')continue;
+        $row=array('title'=>get_the_title($p),'snippet'=>abhnc_text($p->post_excerpt?:$p->post_content,500));
+        $rows[]=array('title'=>$row['title'],'url'=>get_permalink($p),'date'=>get_the_date('d.m.Y',$p),'topics'=>abhnc_relevance($row)['topics']);
+    }return $rows;
+}
 function abhnc_cockpit_news(){
-    $posts=array_slice(abhsp_news_posts(),0,3);$url=abhcp_page_url('aktuelles');
-    ob_start();echo '<section class="abhcp-panel"><h2>Aktuelles aus der Branche</h2>';if($posts){echo '<ul class="abhcp-pin-list">';foreach($posts as $p)echo '<li><a href="'.esc_url(get_permalink($p)).'">'.esc_html(get_the_title($p)).'</a><small> · '.esc_html(get_the_date('d.m.Y',$p)).'</small></li>';echo '</ul>';}else echo '<p>Derzeit keine veröffentlichten Meldungen.</p>';if($url)echo '<p><a href="'.esc_url($url).'">News Center öffnen →</a></p>';echo '</section>';return ob_get_clean();
+    $posts=array_slice(abhnc_public_news_catalog(),0,3);$url=abhcp_page_url('aktuelles');
+    ob_start();echo '<section class="abhcp-panel"><h2>Aktuelles aus der Branche</h2><p data-abhcp-news-hint hidden></p><ul class="abhcp-pin-list" data-abhcp-news-list>';
+    foreach($posts as $p)echo '<li><a href="'.esc_url($p['url']).'">'.esc_html($p['title']).'</a><small> · '.esc_html($p['date']).'</small></li>';
+    if(!$posts)echo '<li>Derzeit keine veröffentlichten Meldungen.</li>';echo '</ul>';if($url)echo '<p><a href="'.esc_url($url).'">News Center öffnen →</a></p>';echo '</section>';return ob_get_clean();
 }
