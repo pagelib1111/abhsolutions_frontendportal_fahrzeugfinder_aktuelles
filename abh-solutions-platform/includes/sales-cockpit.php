@@ -38,14 +38,34 @@ function abhcp_next_event(){
 }
 function abhcp_assets(){
     wp_enqueue_style('abh-sales-cockpit',ABHSP_URL.'assets/sales-cockpit.css',array(),ABHSP_VERSION);
-    wp_enqueue_script('abh-sales-cockpit',ABHSP_URL.'assets/sales-cockpit.js',array(),ABHSP_VERSION,true);
+    wp_enqueue_script('abhsp-guided-sales',ABHSP_URL.'assets/guided-sales.js',array(),ABHSP_VERSION,true);
+    wp_enqueue_script('abh-sales-cockpit',ABHSP_URL.'assets/sales-cockpit.js',array('abhsp-guided-sales'),ABHSP_VERSION,true);
+}
+function abhcp_catalog(){
+    $out=array('vehicles'=>array(),'products'=>array(),'makers'=>array(),'lessons'=>abhptc_lessons());
+    $q=new WP_Query(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'posts_per_page'=>200,'no_found_rows'=>true));
+    foreach($q->posts as $p)if(abhsp_detail_public_vehicle($p))$out['vehicles'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>get_permalink($p));
+    $q=new WP_Query(array('post_type'=>'abh_systemproduct','post_status'=>'publish','has_password'=>false,'posts_per_page'=>200,'no_found_rows'=>true));
+    foreach($q->posts as $p)if(abhsc_public_product($p->ID))$out['products'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>abhsc_url(array('abhsc_view'=>'product','abhsc_id'=>$p->ID)));
+    foreach(array_slice(abhsp_maker_posts(),0,200) as $p)$out['makers'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>abhsp_maker_url($p->ID));
+    return $out;
 }
 function abhcp_render(){
-    abhcp_assets(); $m=abhcp_modules(); $steps=abhcp_steps(); $event=abhcp_next_event();
+    abhcp_assets(); $m=abhcp_modules(); $steps=abhcp_steps(); $event=abhcp_next_event(); $catalog=abhcp_catalog();
     ob_start(); ?>
-    <div class="abhcp" data-abhcp>
+    <div class="abhcp" data-abhcp data-catalog="<?php echo esc_attr(wp_json_encode($catalog)); ?>">
       <header class="abhcp-hero"><div><p class="abhcp-kicker">ABH Solutions</p><h1>Sales Cockpit</h1><p>Von der ersten Kundenfrage bis zur fundierten Beratung. Alle Werkzeuge an einem Ort.</p></div>
-      <?php if(isset($m['wizard'])): ?><a class="abhcp-button abhcp-white" href="<?php echo esc_url($m['wizard'][3]); ?>">Neue Beratung starten &rarr;</a><?php endif; ?></header>
+      <?php if(isset($m['wizard'])): ?><a class="abhcp-button abhcp-white" href="<?php echo esc_url($m['wizard'][3]); ?>">Sales Wizard öffnen &rarr;</a><?php endif; ?></header>
+      <section class="abhcp-panel abhcp-draft" aria-label="Aktuelle Beratung">
+        <div class="abhcp-heading"><div><h2>Aktuelle Beratung</h2><p data-abhcp-draft-status>Der Beratungsentwurf wird lokal geprüft.</p></div><strong data-abhcp-draft-count></strong></div>
+        <div class="abhcp-draft-grid" data-abhcp-draft-detail hidden>
+          <div><progress data-abhcp-draft-progress aria-label="Geklärte Fragen" value="0" max="1"></progress><p data-abhcp-phase></p><p data-abhcp-industry></p></div>
+          <div><h3>Offene Fragen</h3><ul data-abhcp-gaps></ul><p data-abhcp-more></p></div>
+          <div><h3>Beratungshinweise</h3><ul data-abhcp-warnings></ul><p>Keine bestätigte Eignung oder technische Freigabe.</p></div>
+        </div>
+        <?php if(isset($m['wizard'])): ?><div class="abhcp-actions"><a class="abhcp-button" data-abhcp-resume href="<?php echo esc_url($m['wizard'][3]); ?>">Beratung öffnen</a><a class="abhcp-secondary" data-abhcp-report href="<?php echo esc_url(add_query_arg('abhgs_mode','report',$m['wizard'][3])); ?>" hidden>Beratungsprotokoll &amp; PDF</a><a class="abhcp-secondary" href="<?php echo esc_url(add_query_arg('abhgs_mode','new',$m['wizard'][3])); ?>">Neue Beratung beginnen</a></div><?php endif; ?>
+        <small>Nur Fragenstatus und Kategorien werden angezeigt. Der Entwurf bleibt im Browser. Beim Neustart erfolgt eine Sicherheitsabfrage im Wizard.</small>
+      </section>
       <div class="abhcp-layout">
         <section class="abhcp-panel abhcp-workflow">
           <div class="abhcp-heading"><div><h2>Mein Beratungsablauf</h2><p>Welche Schritte haben Sie bereits erledigt?</p></div><strong data-abhcp-count aria-live="polite">0 / 5</strong></div>
@@ -54,14 +74,24 @@ function abhcp_render(){
           <?php foreach($steps as $key=>$step): ?>
           <div class="abhcp-step"><label><input type="checkbox" data-abhcp-step="<?php echo esc_attr($key); ?>"><span><strong><?php echo esc_html($step[0]); ?></strong><small><?php echo esc_html($step[1]); ?></small></span></label><?php if(isset($m[$step[2]])): ?><a href="<?php echo esc_url($m[$step[2]][3]); ?>"><?php echo esc_html($m[$step[2]][1]); ?> &rarr;</a><?php endif; ?></div>
           <?php endforeach; ?>
-          <div class="abhcp-settings"><label><input type="checkbox" data-abhcp-save> Checkliste &amp; Favoriten auf diesem Gerät speichern</label><p>Ohne Speicherung bleiben Auswahlen nur auf dieser Seite. Keine Kundendaten eingeben.</p><button type="button" class="abhcp-secondary" data-abhcp-reset>Checkliste zurücksetzen</button><span data-abhcp-status role="status"></span></div>
+          <div class="abhcp-settings"><label><input type="checkbox" data-abhcp-save> Checkliste &amp; Werkzeug-/Herstellerfavoriten auf diesem Gerät speichern</label><p>Ohne Speicherung bleiben Auswahlen nur auf dieser Seite. Keine Kundendaten eingeben.</p><button type="button" class="abhcp-secondary" data-abhcp-reset>Checkliste zurücksetzen</button><span data-abhcp-status role="status"></span></div>
         </section>
         <aside class="abhcp-side">
-          <section class="abhcp-panel"><h2>Merkliste</h2><p>Markieren Sie Ihre häufig genutzten Werkzeuge mit einem Stern.</p><ul data-abhcp-pins class="abhcp-pin-list"></ul><p data-abhcp-empty>Noch keine Favoriten ausgewählt.</p></section>
+          <section class="abhcp-panel"><h2>Werkzeugfavoriten</h2><p>Markieren Sie Ihre häufig genutzten Werkzeuge mit einem Stern.</p><ul data-abhcp-pins class="abhcp-pin-list"></ul><p data-abhcp-empty>Noch keine Favoriten ausgewählt.</p></section>
           <section class="abhcp-panel abhcp-event"><h2>Nächstes Profitraining</h2>
           <?php if($event): ?><p class="abhcp-date"><?php echo esc_html($event['date']); ?></p><h3><?php echo esc_html($event['title']); ?></h3><p><?php echo esc_html($event['venue']); ?></p><p><?php echo esc_html($event['register']); ?></p><a class="abhcp-button" href="<?php echo esc_url($event['link']); ?>">Veranstaltung ansehen</a>
           <?php else: ?><p>Derzeit ist kein kommender Termin veröffentlicht.</p><?php if(isset($m['events'])): ?><a href="<?php echo esc_url($m['events'][3]); ?>">Profitraining öffnen &rarr;</a><?php endif; endif; ?></section>
         </aside>
+      </div>
+      <div class="abhcp-workspace">
+        <section class="abhcp-panel"><h2>Meine Fahrzeug- &amp; Produktmerkliste</h2><p>Bestehende Merkliste und Beratungsauswahl, ohne zusätzliche Kopien.</p>
+          <div class="abhcp-collection">
+            <div><h3>Fahrzeuge</h3><ul data-abhcp-vehicles class="abhcp-pin-list"></ul><p data-abhcp-vehicles-empty>Noch keine Fahrzeuge gemerkt.</p><?php if(isset($m['finder'])): ?><a href="<?php echo esc_url(add_query_arg('abh_my_selection','1',$m['finder'][3])); ?>" data-abhcp-vehicle-link>Fahrzeugauswahl bearbeiten &rarr;</a><?php endif; ?></div>
+            <div><h3>Systemprodukte</h3><ul data-abhcp-products class="abhcp-pin-list"></ul><p data-abhcp-products-empty>Noch keine Produkte gemerkt.</p><?php if(isset($m['systems'])): ?><a href="<?php echo esc_url($m['systems'][3]); ?>" data-abhcp-product-link>Systempartner Center öffnen &rarr;</a><?php endif; ?></div>
+            <div><h3>Aufbauhersteller</h3><label>Hersteller merken<select data-abhcp-maker><option value="">Hersteller auswählen</option><?php foreach($catalog['makers'] as $maker): ?><option value="<?php echo esc_attr($maker['id']); ?>"><?php echo esc_html($maker['title']); ?></option><?php endforeach; ?></select></label><button class="abhcp-secondary" type="button" data-abhcp-maker-add>Merken</button><ul data-abhcp-makers class="abhcp-pin-list"></ul><p data-abhcp-makers-empty>Noch keine Hersteller gemerkt.</p></div>
+          </div><small>Merklisten stammen aus diesem Browser; nicht verfügbare oder außerhalb der 200 aktuellen Katalogeinträge liegende Einträge bleiben in den Originalmerklisten erhalten.</small>
+        </section>
+        <section class="abhcp-panel abhcp-learning"><h2>Fachwissen &amp; Weiterbildung</h2><p data-abhcp-learning-intro>Passende Lernmodule für Ihre Beratung.</p><ul data-abhcp-lessons class="abhcp-pin-list"></ul><label class="abhcp-local"><input type="checkbox" data-abhcp-learning-opt> Freiwillig gespeicherten Academy-Lernstand berücksichtigen</label><p data-abhcp-nutzi-tip>Klärungsbedarf mit NUTZI besprechen.</p><div class="abhcp-actions"><a class="abhcp-button" data-abhcp-nutzi href="<?php echo esc_url($m['nutzi'][3]); ?>">NUTZI fragen</a><?php if(isset($m['coach'])): ?><a class="abhcp-secondary" href="<?php echo esc_url($m['coach'][3]); ?>">Gespräch trainieren</a><?php endif; ?></div><small>Keine automatische Übermittlung von Beratungsantworten oder Lernstand.</small></section>
       </div>
       <section class="abhcp-tools"><div class="abhcp-heading"><div><h2>Ihre Verkaufswerkzeuge</h2><p>Direkt zur passenden Anwendung.</p></div><label class="abhcp-search">Werkzeuge filtern<input type="search" data-abhcp-search placeholder="z. B. Fahrzeug, Training"></label></div>
       <div class="abhcp-grid">

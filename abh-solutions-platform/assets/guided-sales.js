@@ -145,13 +145,32 @@ function pdfBytes(lines){
  pages.forEach((commands,i)=>{const pageId=objects.length,streamId=pageId+1;kids.push(pageId+' 0 R');const header='0.063 0.145 0.267 rg 0 760 595 82 re f\nBT /F2 22 Tf 1 1 1 rg 42 790 Td <'+hex('ABH Solutions | Beratungsprotokoll')+'> Tj ET\n';const footer='BT /F1 9 Tf 0.32 0.39 0.47 rg 42 32 Td <'+hex('Keine technische Freigabe | Seite '+(i+1)+' von '+pages.length)+'> Tj ET';const stream=header+commands.join('\n')+'\n'+footer;objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');});objects[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>';let pdf='%PDF-1.4\n',offset=[0];for(let i=1;i<objects.length;i++){offset[i]=pdf.length;pdf+=i+' 0 obj\n'+objects[i]+'\nendobj\n';}const xref=pdf.length;pdf+='xref\n0 '+objects.length+'\n0000000000 65535 f \n';for(let i=1;i<objects.length;i++)pdf+=String(offset[i]).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return new Uint8Array(Array.from(pdf,c=>c.charCodeAt(0)));
 }
 
-const api={steps,active,clean,open,findings,UNKNOWN,matchCatalog,finderParams,systemNeeds,systemCandidates,selectedSystems,systemReport,pdfBytes,kg};
+function draftSummary(raw){
+ const a=clean(raw&&raw.answers),remaining=open(a),total=active(a).filter(x=>!optional.has(x.id)).length;
+ const validId=x=>/^\d{1,15}$/.test(String(x??''))&&Number.isSafeInteger(Number(x))&&Number(x)>0;
+ const systems=[...new Set((Array.isArray(raw?.systems)?raw.systems:[]).filter(validId).map(String))].slice(0,12);
+ const vehicle=validId(raw?.vehicleChoice)?String(raw.vehicleChoice):'';
+ const phase=Number.isInteger(raw?.step)?Math.max(0,Math.min(8,raw.step)):0;
+ const present=Object.values(a).some(v=>v!=='')||systems.length>0||!!vehicle||(Number.isInteger(raw?.step)&&raw.step>0&&raw.step<=8);
+ const topics=['beratung','beratung','fahrzeug','fahrzeug','fahrzeug','loesung','loesung','praxis'];
+ const gaps={beratung:0,fahrzeug:0,loesung:0,praxis:0};
+ for(const question of remaining){const i=steps.findIndex(s=>s.questions.includes(question));if(topics[i])gaps[topics[i]]++;}
+ return {present,phase,phaseTitle:steps[phase].title,done:total-remaining.length,total,remaining:remaining.map(x=>x.label),gaps,systems,vehicle,industry:a.industry&&a.industry!==UNKNOWN?a.industry:'',warnings:present?findings(a).filter(x=>x.heading!=='Technische Auslegung final bestätigen').map(x=>x.heading):[]};
+}
+const api={steps,active,clean,open,findings,UNKNOWN,matchCatalog,finderParams,systemNeeds,systemCandidates,selectedSystems,systemReport,pdfBytes,kg,draftSummary};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
+window.ABHGuidedSales=Object.freeze({draftSummary});
 const key='abhgs-draft-v1';
 function node(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function mount(root){
  const nav=root.querySelector('.abhgs-nav'),main=root.querySelector('.abhgs-main'),side=root.querySelector('.abhgs-aside'),progress=root.querySelector('.abhgs-progress');
  let saved;try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+ const mode=new URLSearchParams(location.search).get('abhgs_mode');
+ if(mode==='new'||mode==='report'){
+  if(mode==='new'&&(!draftSummary(saved).present||window.confirm('Eine neue Beratung beginnen? Der aktuelle lokale Beratungsentwurf wird dabei gelöscht.'))){saved=null;try{localStorage.removeItem(key);}catch(e){}}
+  else if(mode==='report'&&draftSummary(saved).present){saved={...saved,step:8};}
+  try{const u=new URL(location.href);u.searchParams.delete('abhgs_mode');history.replaceState(null,'',u.href);}catch(e){}
+ }
  let a=clean(saved&&saved.answers),step=Number.isInteger(saved&&saved.step)?Math.max(0,Math.min(8,saved.step)):0,storage=true;
  let catalog={vehicles:[],limited:false};try{catalog=JSON.parse(root.dataset.catalog||'{}');}catch(e){}
  const params=new URLSearchParams(location.search),vehicle=params.get('vehicle');
