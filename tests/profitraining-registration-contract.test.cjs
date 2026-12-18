@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const p=fs.readFileSync('abh-solutions-platform/includes/profitraining-registration.php','utf8');
+const core=fs.readFileSync('abh-solutions-platform/includes/profitraining.php','utf8');
+test('private participant records with no REST/search',()=>{assert.match(p,/'public'=>false,'show_ui'=>false,'show_in_rest'=>false/);assert.match(p,/'exclude_from_search'=>true/);});
+test('existing external mode retained and native registration explicitly selected',()=>{assert.match(core,/==='internal'\?'internal':'external'/);assert.match(p,/abhpt_public\(\$p\).*can_register.*==='internal'/);});
+test('group validated with max five, consent, valid unique individual email',()=>{assert.match(p,/count\(\$rows\)>5/);assert.match(p,/privacy.*!=='1'/);assert.match(p,/!is_email\(\$email\)/);assert.match(p,/isset\(\$seen\[\$email\]\)/);});
+test('capacity serialized and waiting guests have priority',()=>{assert.match(p,/SELECT GET_LOCK/);assert.match(p,/finally.*SELECT RELEASE_LOCK/);assert.match(p,/\$waiting===0.*\$confirmed<\$capacity/);assert.match(p,/abhptr_promote/);});
+test('no public admin-post registration or open REST endpoint',()=>{assert.doesNotMatch(p,/admin_post_nopriv|register_rest_route/);assert.match(p,/template_redirect/);assert.match(p,/wp_verify_nonce\(\$nonce,'abhptr_booking_/);});
+test('mail is explicitly enabled and test domain mail separately enabled',()=>{assert.match(p,/abhptr_get\(\$event,'mail'\)!=='1'/);assert.match(p,/password_protected_status.*testmail/);});
+test('reminder feedback and cancellation guarded',()=>{assert.match(p,/feedback_hash/);assert.match(p,/hash_equals/);assert.match(p,/reminder_sent/);assert.match(p,/feedback_sent/);assert.match(p,/state','cancelled'/);});
+test('admin CSV and state changes both require capability and nonce',()=>{assert.match(p,/admin_post_abhptr_manage/);assert.match(p,/admin_post_abhptr_export/);assert.match(p,/check_admin_referer\('abhptr_manage_/);assert.match(p,/check_admin_referer\('abhptr_export_/);assert.match(p,/abhptr_csv_cell/);});
+test('no automated transport other than explicitly configured WordPress mail',()=>{assert.doesNotMatch(p,/wp_remote_|curl_|https?:\/\//);});
+test('no real records seeded',()=>{assert.doesNotMatch(p,/example\.com|example\.invalid/);});

@@ -44,6 +44,8 @@ function abhpt_data($id) {
     $m['past']=$m['valid'] && $m['end'] < current_time('Y-m-d');
     $m['status']=in_array($m['status'],array('planned','open','closed'),true)?$m['status']:'planned';
     $m['registration']=abhpt_url($m['registration']);
+    $m['registration_mode']=get_post_meta($id,'_abhptr_mode',true)==='internal'?'internal':'external';
+    if($m['registration_mode']==='internal')$m['registration']=add_query_arg('abhptr_form','1',abhpt_event_link($id)).'#abhptr-registration';
     $m['can_register']=$m['valid'] && !$m['past'] && $m['status']==='open' && $m['registration']!=='';
     return $m;
 }
@@ -79,9 +81,9 @@ function abhpt_detail($p){
     $html.=abhpt_section('Programm',$m['programme']).abhpt_section('Referenten',$m['speakers']);
     $partners=array();foreach(abhpt_ids($m['partners']) as $id){$partner=get_post($id);if($partner && in_array($partner->post_type,array('abh_manufacturer','abh_systempartner'),true)&&$partner->post_status==='publish'&&$partner->post_password==='')$partners[]=get_the_title($partner);}
     if($partners)$html.=abhpt_section('Beteiligte Partner',implode("\n",$partners));
-    if($m['past'])$html.=abhpt_section('Rückblick',$m['retrospective']);
+    if($m['past']){$html.=abhpt_section('Rückblick',$m['retrospective']);if(function_exists('abhptr_feedback_form'))$html.=abhptr_feedback_form($p->ID);if(abhpt_query('abhptr_thanks')==='1')$html.='<p>Vielen Dank für Ihre Rückmeldung.</p>';}
     else {$html.='<section class="abhpt-panel"><h3>Teilnahme & Anmeldung</h3>';if((int)$m['capacity']>0)$html.='<p>Geplante Teilnehmerkapazität: '.esc_html($m['capacity']).' (keine Live-Verfügbarkeit)</p>';
-      $html.=$m['can_register']?abhpt_button($m['registration'],'Zur Anmeldung',true):'<p>'.esc_html($m['status']==='closed'?'Die Anmeldung ist geschlossen.':'Die Anmeldung ist derzeit nicht freigegeben.').'</p>'; $html.='</section>';}
+      $html.=$m['can_register']?abhpt_button($m['registration'],'Zur Anmeldung',true):'<p>'.esc_html($m['status']==='closed'?'Die Anmeldung ist geschlossen.':'Die Anmeldung ist derzeit nicht freigegeben.').'</p>'; $html.='</section>';if($m['registration_mode']==='internal' && function_exists('abhptr_form'))$html.=abhptr_form($p,$m);}
     $gallery='';foreach(abhpt_ids($m['gallery']) as $id){$img=abhpt_image($id);if($img)$gallery.='<a href="'.esc_url(wp_get_attachment_url($id)).'" aria-label="Foto in voller Größe öffnen">'.$img.'</a>';}
     if($gallery)$html.='<section class="abhpt-panel"><h3>Impressionen</h3><div class="abhpt-gallery">'.$gallery.'</div></section>';
     $materials='';foreach(preg_split('/\r?\n/',$m['materials']) as $line){$parts=explode('|',$line,2);if(count($parts)===2 && ($url=abhpt_url(trim($parts[1]))))$materials.='<li><a href="'.esc_url($url).'">'.esc_html(trim($parts[0])).'</a></li>';}
@@ -135,14 +137,14 @@ function abhpt_cockpit(){
     echo '<div class="wrap"><h1>ABH Profitraining – Event & Archive Center</h1><p><a class="button button-primary" href="'.esc_url(admin_url('post-new.php?post_type=abh_training_event')).'">Veranstaltung anlegen</a> <a class="button" href="'.esc_url(admin_url('edit.php?post_type=abh_training_event')).'">Alle Veranstaltungen</a> <a class="button" href="'.esc_url(abhpt_pages()['overview']).'">Frontend öffnen</a></p><div style="display:flex;flex-wrap:wrap;gap:12px">';
     foreach(array('Kommende Termine'=>count($up),'Rückblicke'=>count($past),'Anmeldung offen'=>$open,'Entwürfe'=>(int)$counts->draft,'Veröffentlicht, aber nicht sichtbar'=>$unlisted) as $label=>$n)echo '<div class="card" style="min-width:170px"><h2>'.esc_html($n).'</h2><p>'.esc_html($label).'</p></div>';
     echo '</div><h2>Kommende Veranstaltungen</h2><ul>';foreach($up as $p)echo '<li><a href="'.esc_url(get_edit_post_link($p->ID)).'">'.esc_html(get_the_title($p)).'</a> – '.esc_html(abhpt_date_label(abhpt_data($p->ID))).'</li>';
-    if(!$up)echo '<li>Keine veröffentlichten Termine.</li>';echo '</ul><p>Die Anmeldung verlinkt auf ein bereits freigegebenes Anmeldeverfahren. In dieser Version werden keine Teilnehmerdaten erfasst oder E-Mails versendet.</p></div>';
+    if(!$up)echo '<li>Keine veröffentlichten Termine.</li>';echo '</ul><p>Je Veranstaltung kann eine externe oder die interne Anmeldung aktiviert werden. Teilnehmerverwaltung und Versandoptionen stehen im Backend bereit.</p></div>';
 }
 function abhpt_fields(){return array(
  'start'=>array('Beginn','date'),'end'=>array('Ende (optional)','date'),'time'=>array('Uhrzeit / Zeitplan','text'),'venue'=>array('Veranstaltungsort','text'),'address'=>array('Adresse','text'),'capacity'=>array('Geplante Kapazität (optional)','number'),'status'=>array('Anmeldestatus','select'),'registration'=>array('Freigegebener Anmeldelink (HTTPS oder lokaler Pfad)','text'),'programme'=>array('Programm / Themen','textarea'),'speakers'=>array('Referenten','textarea'),'retrospective'=>array('Rückblick nach der Veranstaltung','textarea'),'gallery'=>array('Fotogalerie (Medien-IDs)','media'),'materials'=>array('Freigegebene Materialien / PDFs / Videos – je Zeile Titel | HTTPS-Link','textarea'),'partners'=>array('Beteiligte Hersteller/Systempartner (IDs, kommagetrennt)','text')
 );}
 add_action('add_meta_boxes_abh_training_event',function(){add_meta_box('abhpt-details','Veranstaltung, Anmeldung und Rückblick','abhpt_metabox','abh_training_event','normal','high');});
 function abhpt_metabox($p){
-    wp_nonce_field('abhpt_save','abhpt_nonce');echo '<p>Nur bestätigte Termine und Medien eintragen. Das Archivjahr wird aus dem Beginn ermittelt. Ein offener Status benötigt einen gültigen Anmeldelink.</p>';
+    wp_nonce_field('abhpt_save','abhpt_nonce');echo '<p>Nur bestätigte Termine und Medien eintragen. Das Archivjahr wird aus dem Beginn ermittelt. Ein offener Status benötigt einen gültigen externen Anmeldelink oder die aktivierte interne Anmeldung.</p>';
     foreach(abhpt_fields() as $key=>$field){$v=(string)get_post_meta($p->ID,'_abhpt_'.$key,true);$id='abhpt_'.$key;echo '<p><label for="'.esc_attr($id).'"><strong>'.esc_html($field[0]).'</strong></label><br>';
       if($field[1]==='textarea')echo '<textarea class="widefat" rows="4" id="'.esc_attr($id).'" name="'.esc_attr($id).'">'.esc_textarea($v).'</textarea>';
       elseif($field[1]==='select'){echo '<select id="'.esc_attr($id).'" name="'.esc_attr($id).'">';foreach(array('planned'=>'In Planung','open'=>'Offen','closed'=>'Geschlossen') as $k=>$label)echo '<option value="'.esc_attr($k).'" '.selected($v?:'planned',$k,false).'>'.esc_html($label).'</option>';echo '</select>';}
