@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const p=fs.readFileSync('abh-solutions-platform/includes/profitraining-academy.php','utf8');
+const core=fs.readFileSync('abh-solutions-platform/includes/profitraining.php','utf8');
+const js=fs.readFileSync('abh-solutions-platform/assets/profitraining-academy.js','utf8');
+const {evaluate}=require('../abh-solutions-platform/assets/profitraining-academy.js');
+test('all right',()=>assert.deepEqual(evaluate([0,1,2],[0,1,2]),{count:3,total:3,percent:100,passed:true}));
+test('threshold',()=>{assert.equal(evaluate([0,1,2,1],[0,1,2,2]).passed,true);assert.equal(evaluate([0,0,2],[0,1,2]).passed,false);});
+test('incomplete invalid',()=>{assert.equal(evaluate([0,-1],[0,1]),null);assert.equal(evaluate([0],[0,1]),null);assert.equal(evaluate([],[]),null);});
+test('lesson privacy and editorial validation',()=>{assert.match(p,/'public'=>false/);assert.match(p,/'show_in_rest'=>false/);assert.match(p,/post_status==='publish'/);assert.match(p,/post_password===''/);assert.match(p,/wp_verify_nonce/);assert.match(p,/current_user_can\('manage_options'\)/);});
+test('integrated existing URL',()=>{assert.match(core,/abhpt_view','academy'/);assert.match(core,/abhpta_render/);});
+test('no account or network',()=>{assert.doesNotMatch(p,/wp_mail\(|wp_remote_|register_rest_route|wp_insert_user/);assert.doesNotMatch(js,/fetch\(|XMLHttpRequest/);});
+test('opt-in storage, scoped removal and versioned keys',()=>{assert.match(js,/remember.checked\?/);assert.match(js,/startsWith\(prefix\)/);assert.match(p,/abhpta_revision/);});
+test('four original starter lessons and no certification promise',()=>{assert.equal((p.match(/'slug'=>/g)||[]).length,4);assert.match(p,/kein offizieller Qualifikationsnachweis/);});
