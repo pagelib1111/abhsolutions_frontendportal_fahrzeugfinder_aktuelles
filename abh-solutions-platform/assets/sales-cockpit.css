@@ -15,7 +15,7 @@
 .abhcp-compare-controls select{width:100%;min-width:0;min-height:44px;margin:5px 0}
 .abhcp-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .abhcp-comparison article{min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-wrap:anywhere}
-.abhcp-comparison dl{margin:12px 0}.abhcp-comparison dt{font-size:13px;color:#526477}.abhcp-comparison dd{margin:0 0 9px;font-weight:600}
+.abhcp-comparison dl{display:block;margin:12px 0}.abhcp-comparison dl dt{display:block;float:none;margin:0;font-size:13px;font-weight:400;text-transform:none;color:#526477}.abhcp-comparison dl dd{display:block;float:none;margin:2px 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;text-transform:none;color:var(--ink)}
 .abhcp-comparison ul,.abhcp-offer ul{padding-left:20px;margin:0 0 12px;overflow-wrap:anywhere}
 .abhcp-compare [role=status],.abhcp-offer [role=status]{font-size:14px;margin:8px 0 0;color:#526477}
 .abhcp select:focus-visible{outline:3px solid #2a83c5;outline-offset:3px}
