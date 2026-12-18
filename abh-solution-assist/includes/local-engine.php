@@ -43,6 +43,7 @@ function abhsa_local_answer($q,$o,$context=[]){
         $answer='Im Fahrzeugfinder finden Sie die veröffentlichten Fahrzeuglösungen. Wählen Sie dort das passende Angebot oder lassen Sie sich persönlich beraten.';$links[]=$link('Fahrzeugfinder öffnen','vehicles_url');$direct=true;
     }else{
         if(function_exists('abhn_quality_lawref')&&abhn_quality_lawref($q)&&($web=abhn_web_answer($q))){$web['links'][]=$link('Kontakt zu ABH','home_contact_url');return $web;}
+        if(function_exists('abhptc_nutzi_answer')&&($coach=abhptc_nutzi_answer($q,$context))){$coach['links'][]=$link('Kontakt zu ABH','home_contact_url');return $coach;}
         if(function_exists('abhn_expert_answer')){$expert=abhn_expert_answer($q,$context);if($expert){$expert['links'][]=$link('Kontakt zu ABH','home_contact_url');return $expert;}}
         $rank=abhsa_rank_faq($q);
         if($rank){$answer=$rank[0]['answer'];$source='knowledge';if(function_exists('abhn_faq_source'))$sources[] = abhn_faq_source($rank[0]['id'],$rank[0]['title']);}

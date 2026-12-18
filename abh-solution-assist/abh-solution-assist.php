@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ABH Solutions – Solution Assist
  * Description: Digitaler Wegweiser für ABH-Profitraining, Fahrzeuglösungen und Herstelleranfragen.
- * Version: 0.7.0-alpha.3
+ * Version: 0.7.0-alpha.4
  * Author: MastMedia
  * Requires at least: 6.2
  * Requires PHP: 7.4
@@ -10,7 +10,7 @@
  */
 defined('ABSPATH') || exit;
 
-define('ABHSA_VERSION', '0.7.0-alpha.3');
+define('ABHSA_VERSION', '0.7.0-alpha.4');
 define('ABHSA_DIR', plugin_dir_path(__FILE__));
 define('ABHSA_URL', plugin_dir_url(__FILE__));
 

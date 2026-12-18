@@ -68,13 +68,14 @@ function abhpta_render_lesson($p){
         $html.='<p class="abhpta-explanation" hidden>'.esc_html($q['explanation']).'</p></fieldset>';
     }
     $html.='<label class="abhpta-store"><input type="checkbox" class="abhpta-remember"> Ergebnis freiwillig auf diesem Gerät merken</label><p class="abhpta-result" role="status" aria-live="polite"></p><button class="abhpt-btn primary" type="submit">Antworten auswerten</button><button type="reset" class="abhpt-btn">Neu versuchen</button></form><noscript>Für die Auswertung benötigen Sie JavaScript. Die Lerninhalte sind auch ohne JavaScript lesbar.</noscript></section>';
-    return $html;
+    return $html.(function_exists('abhptc_link')?'<section class="abhpt-panel"><h3>Das Gelernte anwenden</h3>'.abhpt_button(abhptc_link(),'Mit NUTZI üben',true).'</section>':'');
 }
 function abhpta_render(){
     wp_enqueue_script('abhpta-academy',ABHSP_URL.'assets/profitraining-academy.js',array(),ABHSP_VERSION,true);
     $id=absint(abhpt_query('abhpta_lesson'));if($id)return abhpta_render_lesson(get_post($id));
     $lessons=abhpta_public_lessons();$topic=abhpt_query('abhpta_topic');if(!isset(abhpta_topics()[$topic]))$topic='';
     $html='<header class="abhpt-hero"><div><h2>ABH Digital Academy</h2><p>Verkaufswissen für die Praxis. Lernen Sie in Ihrem Tempo – ohne Benutzerkonto.</p></div></header><div class="abhpt-panel"><h3>Ihr Lernfortschritt</h3><p class="abhpta-progress" role="status" data-total="'.esc_attr(count($lessons)).'">Lokal gespeicherte Ergebnisse werden hier angezeigt.</p><p>Ergebnisse bleiben ausschließlich auf diesem Browser, wenn Sie das Speichern aktivieren.</p><button type="button" class="abhpt-btn abhpta-clear">Gespeicherten Lernfortschritt löschen</button></div><div class="abhpt-years">'.abhpt_button(abhpta_link(),'Alle Themen',$topic==='');
+    if(function_exists('abhptc_link'))$html.='</div><section class="abhpt-panel"><h3>Üben mit NUTZI</h3><p>Trainieren Sie Kundengespräche, erhalten Sie Feedback und entdecken Sie passende Lernmodule.</p>'.abhpt_button(abhptc_link(),'Lerncoach starten',true).'</section><div class="abhpt-years">';
     foreach(abhpta_topics() as $k=>$label)$html.=abhpt_button(add_query_arg('abhpta_topic',$k,abhpta_link()),$label,$topic===$k);
     $html.='</div><div class="abhpt-grid abhpta-grid">';
     $shown=0;foreach($lessons as $p){$k=abhpta_meta($p->ID,'topic');if($topic!==''&&$topic!==$k)continue;$shown++;$html.='<article class="abhpt-card" data-lesson="'.esc_attr(abhpta_key($p)).'">'.abhpt_image(get_post_thumbnail_id($p)).'<div class="abhpt-card-body"><p class="abhpt-meta">'.esc_html(abhpta_topics()[$k]).' · '.esc_html(max(1,(int)abhpta_meta($p->ID,'minutes'))).' Min. · '.(abhpta_meta($p->ID,'level')==='vertiefung'?'Vertiefung':'Grundlagen').'</p><h3>'.esc_html(get_the_title($p)).'</h3><p>'.esc_html($p->post_excerpt).'</p><p class="abhpta-state" role="status"></p>'.abhpt_button(abhpta_link($p->ID),'Lernmodul starten',true).'</div></article>';}

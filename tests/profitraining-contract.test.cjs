@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const p=fs.readFileSync('abh-solutions-platform/includes/profitraining.php','utf8');
 const css=fs.readFileSync('abh-solutions-platform/assets/profitraining.css','utf8');
 const main=fs.readFileSync('abh-solutions-platform/abh-solutions-platform.php','utf8');
-test('release includes new isolated module',()=>{assert.match(main,/0\.9\.12-alpha\.[123]/);assert.match(main,/includes\/profitraining\.php/);});
+test('release includes new isolated module',()=>{assert.match(main,/0\.9\.12-alpha\.[1234]/);assert.match(main,/includes\/profitraining\.php/);});
 test('native protected editorial CPT',()=>{assert.match(p,/'public'=>false/);assert.match(p,/'show_in_rest'=>false/);assert.match(p,/array_fill_keys\(.*'manage_options'/);});
 test('nonce capability and autosave guard',()=>{assert.match(p,/wp_verify_nonce/);assert.match(p,/current_user_can\('manage_options'\)/);assert.match(p,/wp_is_post_revision/);assert.match(p,/wp_is_post_autosave/);});
 test('public content only with valid date',()=>{assert.match(p,/post_status==='publish'.*post_password==='' .*abhpt_data/s);assert.match(p,/\['valid'\]/);});

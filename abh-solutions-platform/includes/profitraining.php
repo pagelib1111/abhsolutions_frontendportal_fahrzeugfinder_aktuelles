@@ -62,6 +62,7 @@ function abhpt_pages() {
     $links=array(); foreach($paths as $k=>$path){$p=get_page_by_path($path);$links[$k]=$p && $p->post_status==='publish' ? get_permalink($p) : home_url('/'.$path.'/');}
     $links['archive']=add_query_arg('abhpt_view','archive',$links['overview']);
     $links['academy']=add_query_arg('abhpt_view','academy',$links['overview']);
+    $links['coach']=add_query_arg('abhpt_view','coach',$links['overview']);
     return $links;
 }
 function abhpt_event_link($id){return add_query_arg('abhpt_event',absint($id),abhpt_pages()['overview']);}
@@ -99,13 +100,14 @@ function abhpt_list($posts,$empty){if(!$posts)return '<div class="abhpt-panel"><
 function abhpt_query($key){return isset($_GET[$key])&&is_string($_GET[$key])?sanitize_text_field(wp_unslash($_GET[$key])):'';}
 function abhpt_shortcode($atts=array()){
     $atts=shortcode_atts(array('view'=>'overview'),$atts,'abh_profitraining');
-    $view=in_array($atts['view'],array('overview','events','offers','archive','registration','academy'),true)?$atts['view']:'overview';
-    $links=abhpt_pages();$labels=array('overview'=>'Profitraining','offers'=>'Trainingsangebote','events'=>'Termine & Orte','registration'=>'Teilnahme & Anmeldung','archive'=>'Jahresrückblicke','academy'=>'Digital Academy');
-    if($view==='overview'&&in_array(abhpt_query('abhpt_view'),array('archive','academy'),true))$view=abhpt_query('abhpt_view');
+    $view=in_array($atts['view'],array('overview','events','offers','archive','registration','academy','coach'),true)?$atts['view']:'overview';
+    $links=abhpt_pages();$labels=array('overview'=>'Profitraining','offers'=>'Trainingsangebote','events'=>'Termine & Orte','registration'=>'Teilnahme & Anmeldung','archive'=>'Jahresrückblicke','academy'=>'Digital Academy','coach'=>'NUTZI Lerncoach');
+    if($view==='overview'&&in_array(abhpt_query('abhpt_view'),array('archive','academy','coach'),true))$view=abhpt_query('abhpt_view');
     wp_enqueue_style('abhpt-profitraining',ABHSP_URL.'assets/profitraining.css',array(),ABHSP_VERSION);
     $html='<div class="abhpt"><nav class="abhpt-nav" aria-label="Profitraining">';
     foreach($labels as $key=>$label)$html.='<a'.($view===$key?' aria-current="page"':'').' href="'.esc_url($links[$key]).'">'.esc_html($label).'</a>';
     $html.='</nav>';
+    if($view==='coach' && function_exists('abhptc_render'))return $html.abhptc_render().'</div>';
     if($view==='academy' && function_exists('abhpta_render'))return $html.abhpta_render().'</div>';
     if($view==='overview' && abhpt_query('abhpt_event')!=='')return $html.abhpt_detail(get_post(absint(abhpt_query('abhpt_event')))).'</div>';
     $up=abhpt_collect(false);$past=abhpt_collect(true);
