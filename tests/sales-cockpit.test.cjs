@@ -1,0 +1,11 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {clean,nextStep,matches}=require('../abh-solutions-platform/assets/sales-cockpit.js');
+const php=fs.readFileSync('abh-solutions-platform/includes/sales-cockpit.php','utf8');
+test('accept only known checklist and module ids, deduplicate',()=>assert.deepEqual(clean({steps:['a','a','bad',42],pins:['p','evil']},['a'],['p']),{steps:['a'],pins:['p']}));
+test('invalid saved state safe',()=>assert.deepEqual(clean({steps:'a',pins:null},['a'],['p']),{steps:[],pins:[]}));
+test('next clear step and completed state',()=>{assert.equal(nextStep(['a','b','c'],['a','c']),'b');assert.equal(nextStep(['a'],['a']),null);});
+test('case insensitive multi-term filter',()=>{assert.equal(matches('Fahrzeuge finden und vergleichen','FAHRZEUGE vergleichen'),true);assert.equal(matches('Sales Wizard','Fahrzeug'),false);assert.equal(matches('Sales Wizard',' '),true);});
+test('existing public routes and no server customer data',()=>{assert.match(php,/abhptc_tools\(\)/);assert.match(php,/post_status === 'publish'/);assert.match(php,/post_password === ''/);assert.match(php,/abhpt_collect\(false\)/);assert.doesNotMatch(php,/wp_insert_post|wp_remote_|wp_mail|update_option/);});
+test('explicit opt-in and delete local storage',()=>{const js=fs.readFileSync('abh-solutions-platform/assets/sales-cockpit.js','utf8');assert.match(js,/if\(!save.checked\)return/);assert.match(js,/localStorage.removeItem\(KEY\)/);assert.doesNotMatch(js,/fetch\(|XMLHttpRequest/);});
