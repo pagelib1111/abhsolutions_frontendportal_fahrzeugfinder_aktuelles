@@ -3,7 +3,10 @@ if (!defined('ABSPATH')) exit;
 function abhptc_link(){return add_query_arg('abhpt_view','coach',abhpt_pages()['overview']);}
 function abhptc_tools(){
     $routes=array('wizard'=>array('Sales Wizard','sales-wizard'),'finder'=>array('Fahrzeugfinder','fahrzeugfinder'),'systems'=>array('Systempartner Center','systempartner-center'));
-    $out=array();foreach($routes as $key=>$r){$p=get_page_by_path($r[1]);if($p&&$p->post_status==='publish'&&$p->post_password==='')$out[$key]=array('label'=>$r[0],'url'=>get_permalink($p));}return $out;
+    $out=array();foreach($routes as $key=>$r){$p=get_page_by_path($r[1]);if($p&&$p->post_status==='publish'&&$p->post_password==='')$out[$key]=array('label'=>$r[0],'url'=>get_permalink($p));}
+    // The vehicle finder is a public CPT archive, not necessarily a WordPress page.
+    if(!isset($out['finder'])){$type=get_post_type_object('abh_vehicle');if($type&&$type->publicly_queryable&&$type->has_archive&&($url=get_post_type_archive_link('abh_vehicle')))$out['finder']=array('label'=>'Fahrzeugfinder','url'=>$url);}
+    return $out;
 }
 function abhptc_option($text,$points,$feedback,$reply){return array('text'=>$text,'points'=>$points,'feedback'=>$feedback,'reply'=>$reply);}
 function abhptc_step($topic,$customer,$question,$options){return array('topic'=>$topic,'customer'=>$customer,'question'=>$question,'options'=>$options);}

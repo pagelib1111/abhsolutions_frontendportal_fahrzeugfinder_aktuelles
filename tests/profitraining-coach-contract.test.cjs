@@ -17,3 +17,5 @@ test('NUTZI routes explicit learning locally',()=>{assert.match(assist,/abhptc_n
 test('existing route integration',()=>{assert.match(core,/abhpt_view','coach'/);assert.match(core,/abhptc_render/);});
 test('no external network or persistence of scenario answers',()=>{assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|localStorage\.setItem/);assert.match(js,/if\(opt.checked\)/);assert.doesNotMatch(p,/wp_remote_|wp_mail\(|wp_insert_post\(/);});
 test('dynamic branching and explicit exercise disclaimer',()=>{assert.match(js,/previous=o.reply/);assert.match(js,/keine offizielle Zertifizierung/);assert.match(p,/ohne externe KI/);});
+
+test('vehicle finder accepts a public vehicle archive instead of requiring a page',()=>{assert.match(p,/get_post_type_object\('abh_vehicle'\)/);assert.match(p,/publicly_queryable&&\$type->has_archive/);assert.match(p,/get_post_type_archive_link\('abh_vehicle'\)/);});
