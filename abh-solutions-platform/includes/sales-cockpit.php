@@ -109,6 +109,7 @@ function abhcp_render(){
           <section class="abhcp-panel abhcp-event"><h2>Nächstes Profitraining</h2>
           <?php if($event): ?><p class="abhcp-date"><?php echo esc_html($event['date']); ?></p><h3><?php echo esc_html($event['title']); ?></h3><p><?php echo esc_html($event['venue']); ?></p><p><?php echo esc_html($event['register']); ?></p><a class="abhcp-button" href="<?php echo esc_url($event['link']); ?>">Veranstaltung ansehen</a>
           <?php else: ?><p>Derzeit ist kein kommender Termin veröffentlicht.</p><?php if(isset($m['events'])): ?><a href="<?php echo esc_url($m['events'][3]); ?>">Profitraining öffnen &rarr;</a><?php endif; endif; ?></section>
+          <?php if(function_exists('abhnc_cockpit_news'))echo abhnc_cockpit_news(); ?>
         </aside>
       </div>
       <div class="abhcp-workspace">
