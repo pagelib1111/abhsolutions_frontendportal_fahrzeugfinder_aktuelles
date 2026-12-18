@@ -134,15 +134,16 @@ function matchCatalog(a,vehicles){
  }result.sort((a,b)=>b.hits.length-a.hits.length||a.unknowns.length-b.unknowns.length||a.vehicle.id-b.vehicle.id);return {result,excluded};
 }
 function finderParams(a,matching){const p={};if(['Diesel','Elektro'].includes(a.drive))p.abh_x_antriebsart=a.drive;const weight=kg(a.weight);if(weight)p.abh_xmin_nutzlast=String(weight);if(a.timing==='Sofort / kurzfristig')p.abh_sort='available';if(['Kastenwagen','Koffer','Kühlkoffer','Pritsche','Kipper'].includes(a.body)&&matching.length&&matching.every(x=>x.vehicle.body_type===matching[0].vehicle.body_type)&&matching[0].vehicle.body_type)p.abh_body_type=matching[0].vehicle.body_type;return p;}
-function pdfBytes(lines){
+function pdfBytes(lines,title="ABH Solutions | Beratungsprotokoll"){
  // WinAnsi PDF core fonts; all document strings encoded as hex, never executable PDF syntax.
  const chars={'€':128,'–':150,'—':151,'‘':145,'’':146,'“':147,'”':148,'…':133,'✓':43,'→':62,'×':215,'·':183};
  const hex=s=>Array.from(String(s),c=>{const n=chars[c]??c.charCodeAt(0);return (n>=32&&n<=255?n:63).toString(16).padStart(2,'0');}).join('');
- const wrap=(s,n)=>{let out=[],row='';for(let word of String(s).replace(/[\r\n\t]+/g,' ').split(/\s+/)){while(word.length>n){if(row){out.push(row);row='';}out.push(word.slice(0,n));word=word.slice(n);}if(row&&row.length+word.length+1>n){out.push(row);row=word;}else row+=(row?' ':'')+word;}if(row)out.push(row);return out.length?out:[''];};
+ // Conservative Helvetica glyph estimates, using the available page width.
+ const wrap=(s,size)=>{const width=t=>Array.from(t,c=>/[ilI.,:;!|\s]/.test(c)?0.35:/[MW@%]/.test(c)?1:/[A-ZÄÖÜ]/.test(c)?0.82:0.68).reduce((a,b)=>a+b,0)*size;let out=[],row='';for(let word of String(s).replace(/[\r\n\t]+/g,' ').split(/\s+/)){while(width(word)>480){if(row){out.push(row);row='';}let n=1;while(n<word.length&&width(word.slice(0,n+1))<=480)n++;out.push(word.slice(0,n));word=word.slice(n);}if(row&&width(row+' '+word)>480){out.push(row);row=word;}else row+=(row?' ':'')+word;}if(row)out.push(row);return out.length?out:[''];};
  const pages=[];let page=[],y=730;const flush=()=>{pages.push(page);page=[];y=730;};
- for(const item of lines){const heading=item.kind==='heading',size=heading?13:10,rows=wrap(item.text,heading?70:94),height=heading?21:15;if(heading&&y<95)flush();for(const line of rows){if(y<60)flush();page.push('BT /'+(heading?'F2':'F1')+' '+size+' Tf 0.079 0.137 0.247 rg 42 '+y+' Td <'+hex(line)+'> Tj ET');y-=height;}if(heading)y-=4;}if(page.length||!pages.length)flush();
+ for(const item of lines){const heading=item.kind==='heading',size=heading?13:10,rows=wrap(item.text,size),height=heading?21:15;if(heading&&y<95)flush();for(const line of rows){if(y<60)flush();page.push('BT /'+(heading?'F2':'F1')+' '+size+' Tf 0.079 0.137 0.247 rg 42 '+y+' Td <'+hex(line)+'> Tj ET');y-=height;}if(heading)y-=4;}if(page.length||!pages.length)flush();
  const objects=['','<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];let kids=[];
- pages.forEach((commands,i)=>{const pageId=objects.length,streamId=pageId+1;kids.push(pageId+' 0 R');const header='0.063 0.145 0.267 rg 0 760 595 82 re f\nBT /F2 22 Tf 1 1 1 rg 42 790 Td <'+hex('ABH Solutions | Beratungsprotokoll')+'> Tj ET\n';const footer='BT /F1 9 Tf 0.32 0.39 0.47 rg 42 32 Td <'+hex('Keine technische Freigabe | Seite '+(i+1)+' von '+pages.length)+'> Tj ET';const stream=header+commands.join('\n')+'\n'+footer;objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');});objects[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>';let pdf='%PDF-1.4\n',offset=[0];for(let i=1;i<objects.length;i++){offset[i]=pdf.length;pdf+=i+' 0 obj\n'+objects[i]+'\nendobj\n';}const xref=pdf.length;pdf+='xref\n0 '+objects.length+'\n0000000000 65535 f \n';for(let i=1;i<objects.length;i++)pdf+=String(offset[i]).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return new Uint8Array(Array.from(pdf,c=>c.charCodeAt(0)));
+ pages.forEach((commands,i)=>{const pageId=objects.length,streamId=pageId+1;kids.push(pageId+' 0 R');const header='0.063 0.145 0.267 rg 0 760 595 82 re f\nBT /F2 22 Tf 1 1 1 rg 42 790 Td <'+hex(title)+'> Tj ET\n';const footer='BT /F1 9 Tf 0.32 0.39 0.47 rg 42 32 Td <'+hex('Keine technische Freigabe | Seite '+(i+1)+' von '+pages.length)+'> Tj ET';const stream=header+commands.join('\n')+'\n'+footer;objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+streamId+' 0 R >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');});objects[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>';let pdf='%PDF-1.4\n',offset=[0];for(let i=1;i<objects.length;i++){offset[i]=pdf.length;pdf+=i+' 0 obj\n'+objects[i]+'\nendobj\n';}const xref=pdf.length;pdf+='xref\n0 '+objects.length+'\n0000000000 65535 f \n';for(let i=1;i<objects.length;i++)pdf+=String(offset[i]).padStart(10,'0')+' 00000 n \n';pdf+='trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return new Uint8Array(Array.from(pdf,c=>c.charCodeAt(0)));
 }
 
 function draftSummary(raw){
@@ -157,9 +158,13 @@ function draftSummary(raw){
  for(const question of remaining){const i=steps.findIndex(s=>s.questions.includes(question));if(topics[i])gaps[topics[i]]++;}
  return {present,phase,phaseTitle:steps[phase].title,done:total-remaining.length,total,remaining:remaining.map(x=>x.label),gaps,systems,vehicle,industry:a.industry&&a.industry!==UNKNOWN?a.industry:'',warnings:present?findings(a).filter(x=>x.heading!=='Technische Auslegung final bestätigen').map(x=>x.heading):[]};
 }
-const api={steps,active,clean,open,findings,UNKNOWN,matchCatalog,finderParams,systemNeeds,systemCandidates,selectedSystems,systemReport,pdfBytes,kg,draftSummary};
+function workflowContext(raw,vehicles,products){
+ const a=clean(raw&&raw.answers), summary=draftSummary(raw), matching=matchCatalog(a,vehicles);
+ return {summary,needs:summary.present?systemNeeds(a):[],matches:summary.present?matching.result.map(x=>({id:String(x.vehicle.id),hits:x.hits,unknowns:x.unknowns})):[],conflicts:summary.present?matching.excluded.map(x=>({id:String(x.vehicle.id),conflicts:x.conflicts,hits:x.hits,unknowns:x.unknowns})):[],products:summary.present?systemCandidates(a,products).map(x=>({id:String(x.product.id),reasons:x.reasons.map(r=>r.label)})):[]};
+}
+const api={workflowContext,steps,active,clean,open,findings,UNKNOWN,matchCatalog,finderParams,systemNeeds,systemCandidates,selectedSystems,systemReport,pdfBytes,kg,draftSummary};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
-window.ABHGuidedSales=Object.freeze({draftSummary});
+window.ABHGuidedSales=Object.freeze({draftSummary,workflowContext,pdfBytes});
 const key='abhgs-draft-v1';
 function node(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function mount(root){

@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {workflowContext,pdfBytes}=require('../abh-solutions-platform/assets/guided-sales.js');
+const {comparisonRows,workflowTasks,recommendations,offerLines}=require('../abh-solutions-platform/assets/sales-cockpit.js');
+const vehicles=[{id:1,title:'Test Kühlkoffer',status:'available',status_label:'Verfügbar',body_type:'Kühlkoffer',nutzlast:'1200',antriebsart:'Diesel'},{id:2,title:'Test Kipper',status:'available',body_type:'Kipper',nutzlast:'500',antriebsart:'Elektro'},{id:3,title:'Test unbekannt',status:'on_request',body_type:'Kühlkoffer'}];
+const products=[{id:11,title:'Test Kühltechnik',worlds:['cooling']},{id:12,title:'Test Einrichtung',worlds:['storage']}];
+const draft={answers:{industry:'Lebensmittel / Kühltransport',body:'Kühlkoffer',weight:'1000',drive:'Diesel',notes:'PRIVATE_TEST'}};
+const ctx=workflowContext(draft,vehicles,products);
+test('workflow only real catalog matches, conflicts, category candidates; no free text',()=>{assert.equal(ctx.matches[0].id,'1');assert.equal(ctx.conflicts[0].id,'2');assert.deepEqual(ctx.products,[{id:'11',reasons:['Kühltechnik']}]);assert.ok(!JSON.stringify(ctx).includes('PRIVATE_TEST'));});
+test('compare deduplicates, rejects stale IDs, max three, unknown not zero',()=>{const r=comparisonRows(vehicles,[1,1,2],ctx);assert.equal(r.length,2);assert.ok(r[1].conflicts.length);assert.equal(r[0].fields.find(x=>x.label==='Fahrzeughöhe').value,'Nicht angegeben');assert.equal(comparisonRows(vehicles,[999],ctx).length,0);});
+test('branch-specific tasks and no invented products without catalog',()=>{assert.ok(workflowTasks(ctx).some(t=>t.id==='need-cooling'));assert.equal(workflowContext(draft,vehicles,[]).products.length,0);assert.equal(workflowContext(null,vehicles,products).matches.length,0);});
+test('recommendation follows open questions and flags conflicts even if tasks complete',()=>{const t=workflowTasks(ctx),r=recommendations(ctx,comparisonRows(vehicles,[1,2],ctx),[],t.map(x=>x.id),t);assert.equal(r[0].tool,'wizard');assert.ok(r.some(x=>x.title.includes('Widersprüche')));assert.ok(r.some(x=>x.reason.includes('Keine veröffentlichten')));});
+test('offer PDF contains documented status, disclaimers, no personal notes',()=>{const t=workflowTasks(ctx),l=offerLines(ctx,comparisonRows(vehicles,[1,2],ctx),[],t,['goal']);assert.ok(l.some(x=>x.text.includes('[Erledigt]')));assert.ok(l.some(x=>x.text.includes('Widerspruch')));assert.ok(l.some(x=>x.text.includes('kein Angebot')));assert.ok(!JSON.stringify(l).includes('PRIVATE_TEST'));assert.equal(Buffer.from(pdfBytes(l,'ABH Solutions | Arbeitsunterlage')).subarray(0,8).toString(),'%PDF-1.4');});
+test('new catalog is public wizard catalog and no transmission',()=>{const php=fs.readFileSync('abh-solutions-platform/includes/sales-cockpit.php','utf8'),js=fs.readFileSync('abh-solutions-platform/assets/sales-cockpit.js','utf8');assert.match(php,/abhsp_guided_sales_catalog\(\)/);assert.match(js,/data-abhcp-compare-import/);assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon/);});

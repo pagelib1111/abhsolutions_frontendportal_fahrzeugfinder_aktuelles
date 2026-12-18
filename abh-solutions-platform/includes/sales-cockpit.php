@@ -48,6 +48,10 @@ function abhcp_catalog(){
     $q=new WP_Query(array('post_type'=>'abh_systemproduct','post_status'=>'publish','has_password'=>false,'posts_per_page'=>200,'no_found_rows'=>true));
     foreach($q->posts as $p)if(abhsc_public_product($p->ID))$out['products'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>abhsc_url(array('abhsc_view'=>'product','abhsc_id'=>$p->ID)));
     foreach(array_slice(abhsp_maker_posts(),0,200) as $p)$out['makers'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>abhsp_maker_url($p->ID));
+    $public=abhsp_guided_sales_catalog();
+    $out['comparison']=$public['vehicles'];
+    $out['comparison_limited']=$public['limited'];
+    $out['product_candidates']=$public['systems']['products']??array();
     return $out;
 }
 function abhcp_render(){
@@ -65,6 +69,30 @@ function abhcp_render(){
         </div>
         <?php if(isset($m['wizard'])): ?><div class="abhcp-actions"><a class="abhcp-button" data-abhcp-resume href="<?php echo esc_url($m['wizard'][3]); ?>">Beratung öffnen</a><a class="abhcp-secondary" data-abhcp-report href="<?php echo esc_url(add_query_arg('abhgs_mode','report',$m['wizard'][3])); ?>" hidden>Beratungsprotokoll &amp; PDF</a><a class="abhcp-secondary" href="<?php echo esc_url(add_query_arg('abhgs_mode','new',$m['wizard'][3])); ?>">Neue Beratung beginnen</a></div><?php endif; ?>
         <small>Nur Fragenstatus und Kategorien werden angezeigt. Der Entwurf bleibt im Browser. Beim Neustart erfolgt eine Sicherheitsabfrage im Wizard.</small>
+      </section>
+      <section class="abhcp-panel abhcp-intelligence" aria-label="Intelligenter Verkaufsworkflow">
+        <h2>Ihr nächster sinnvoller Schritt</h2>
+        <div class="abhcp-recommend" data-abhcp-recommend aria-live="polite"></div>
+        <div class="abhcp-workflow-grid">
+          <div><h3>Gespräch vorbereiten</h3><div data-abhcp-preparation></div></div>
+          <div><h3>Gespräch nachbereiten</h3><div data-abhcp-followup></div></div>
+        </div>
+        <p class="abhcp-note">Die Arbeitscheckliste gilt für diesen Browser-Tab, nicht als technische Freigabe. Bei einer neuen Beratung bitte zurücksetzen.</p>
+        <button type="button" class="abhcp-secondary" data-abhcp-work-reset>Arbeitscheckliste zurücksetzen</button>
+      </section>
+      <section class="abhcp-panel abhcp-compare">
+        <div class="abhcp-heading"><div><h2>Fahrzeugvergleich</h2><p>Bis zu drei veröffentlichte Fahrzeuge gegenüberstellen. Die Beratung dient als Orientierung, nicht als Eignungsnachweis.</p></div></div>
+        <button class="abhcp-secondary" type="button" data-abhcp-compare-import>Aus Beratung &amp; Merkliste übernehmen</button>
+        <div class="abhcp-compare-controls" data-abhcp-compare-controls></div>
+        <div data-abhcp-comparison class="abhcp-comparison" aria-live="polite"></div>
+        <p data-abhcp-compare-status role="status"></p>
+        <?php if(!empty($catalog['comparison_limited'])): ?><small>Auszug aus bis zu 200 Katalogfahrzeugen.</small><?php endif; ?>
+      </section>
+      <section class="abhcp-panel abhcp-offer">
+        <h2>Angebotsvorbereitung</h2><p>Erstellen Sie eine interne Arbeitsunterlage aus Beratungsstatus, Fahrzeugvergleich, Produktvorauswahl und offenen Aufgaben. Kein Kundenangebot, keine Preis- oder Lieferzusage.</p>
+        <div data-abhcp-offer-summary></div>
+        <button type="button" class="abhcp-button" data-abhcp-offer-pdf>Arbeitsunterlage als PDF</button>
+        <p data-abhcp-offer-status role="status"></p>
       </section>
       <div class="abhcp-layout">
         <section class="abhcp-panel abhcp-workflow">
