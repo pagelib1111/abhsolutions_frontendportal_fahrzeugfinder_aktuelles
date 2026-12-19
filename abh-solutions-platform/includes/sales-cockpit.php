@@ -61,6 +61,7 @@ function abhcp_render(){
     <div class="abhcp" data-abhcp data-catalog="<?php echo esc_attr(wp_json_encode($catalog)); ?>">
       <header class="abhcp-hero"><div><p class="abhcp-kicker">ABH Solutions</p><h1>Sales Cockpit</h1><p>Von der ersten Kundenfrage bis zur fundierten Beratung. Alle Werkzeuge an einem Ort.</p></div>
       <?php if(isset($m['wizard'])): ?><a class="abhcp-button abhcp-white" href="<?php echo esc_url($m['wizard'][3]); ?>">Sales Wizard öffnen &rarr;</a><?php endif; ?></header>
+      <?php echo abhin_render($catalog,$event); ?>
       <?php echo abhe_render($catalog); ?>
       <section class="abhcp-panel abhcp-draft" aria-label="Aktuelle Beratung">
         <div class="abhcp-heading"><div><h2>Aktuelle Beratung</h2><p data-abhcp-draft-status>Der Beratungsentwurf wird lokal geprüft.</p></div><strong data-abhcp-draft-count></strong></div>
