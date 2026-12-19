@@ -53,5 +53,6 @@ function abhin_admin_panel(){
     echo '<h3>Modulverfügbarkeit</h3><ul>';foreach($d['checks'] as $label=>$ok)echo '<li>'.esc_html($label).' – '.($ok?'Schnittstelle/Route vorhanden':'Bitte prüfen').'</li>';echo '</ul><h3>Automatisierung und Quellen</h3>';
     foreach($d['cron'] as $label=>$next)echo '<p>'.esc_html($label).' – '.($next?'Nächster geplanter Lauf: '.esc_html(wp_date('d.m.Y H:i',$next)):'Kein Termin geplant').'</p>';
     foreach(['news'=>'Nachrichtenquellen','knowledge'=>'NUTZI-Wissensquellen'] as $key=>$label){echo '<h4>'.esc_html($label).'</h4>';if(!$d['sources'][$key]){echo '<p>Keine Quellen eingerichtet.</p>';continue;}echo '<table class="widefat striped"><thead><tr><th>Quelle</th><th>Zeitplan</th><th>Letzter Versuch</th><th>Gespeichertes Ergebnis</th></tr></thead><tbody>';foreach($d['sources'][$key] as $r)echo '<tr><td>'.esc_html($r['label']).'</td><td>'.esc_html($states[$r['state']]).($r['due']?' · fällig':'').'</td><td>'.esc_html($r['last']?wp_date('d.m.Y H:i',$r['last']):'—').'</td><td>'.esc_html($r['result']?:'—').'</td></tr>';echo '</tbody></table>';}
+    if(function_exists('abhk_url'))echo '<p><a class="button button-primary" href="'.esc_url(abhk_url()).'">Knowledge Cockpit öffnen</a></p>';
     return ob_get_clean();
 }

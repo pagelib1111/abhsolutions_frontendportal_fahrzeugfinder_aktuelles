@@ -70,6 +70,7 @@ function abhptc_lessons(){
     $out=array();foreach(abhpta_public_lessons() as $p)$out[]=array('key'=>abhpta_key($p),'topic'=>abhpta_meta($p->ID,'topic'),'title'=>get_the_title($p),'url'=>abhpta_link($p->ID));return $out;
 }
 function abhptc_nutzi_answer($q,$context=array()){
+    if(function_exists('abhk_nutzi_answer')&&($knowledge=abhk_nutzi_answer($q)))return $knowledge;
     if(function_exists('abhe_nutzi_answer')&&($discovery=abhe_nutzi_answer($q)))return $discovery;
     if(!is_string($q)||!function_exists('abhsa_normalize')||!function_exists('abhpta_public_lessons')||!function_exists('abhn_link')||!function_exists('abhn_source'))return null;
     $n=abhsa_normalize($q);
