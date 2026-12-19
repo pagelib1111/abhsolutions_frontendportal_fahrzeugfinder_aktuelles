@@ -87,7 +87,7 @@ function abhr_release_data(){
 function abhr_nav(){
     if(!current_user_can('manage_options'))return '';
     $groups=[
-        'Betrieb'=>[['Platform Readiness','admin.php?page=abhr-cockpit'],['Systemstatus','admin.php?page=abhe-cockpit']],
+        'Betrieb'=>[['Platform Readiness','admin.php?page=abhr-cockpit'],['Content & Data Readiness','admin.php?page=abhd-cockpit'],['Systemstatus','admin.php?page=abhe-cockpit']],
         'Katalog & Vertrieb'=>[['Fahrzeuge','edit.php?post_type=abh_vehicle'],['Systempartner','edit.php?post_type=abh_systempartner'],['Systemprodukte','edit.php?post_type=abh_systemproduct'],['Produktfreigaben','admin.php?page=abhscp-review']],
         'Wissen & Redaktion'=>[['NUTZI-Einstellungen','admin.php?page=abhsa-settings'],['Knowledge Cockpit','admin.php?page=abhk-cockpit'],['Quellenrecherche','admin.php?page=abhke-cockpit'],['Fachliche Validierung','admin.php?page=abhkv-cockpit'],['Webquellen','admin.php?page=abhn-web'],['News Center','edit.php?post_type=abh_update&page=abhnc-center']],
         'Training'=>[['Profitraining','admin.php?page=abhpt-cockpit'],['Teilnehmerverwaltung','admin.php?page=abhptr-guests'],['Lernmodule','edit.php?post_type=abh_training_lesson']],
