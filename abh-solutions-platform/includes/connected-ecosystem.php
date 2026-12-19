@@ -11,6 +11,7 @@ function abhe_row($type,$title,$url,$detail='',$id=''){
     return ['type'=>$type,'title'=>abhe_text($title),'url'=>esc_url_raw($url),'detail'=>abhe_text($detail),'id'=>(string)$id];
 }
 function abhe_index($catalog=null){
+    $cacheable=$catalog===null;if($cacheable){$cached=abhr_cache_get('index');if($cached!==null)return $cached;}
     if($catalog===null)$catalog=abhcp_catalog();
     $rows=[];$add=function($type,$title,$url,$detail='',$id='')use(&$rows){$row=abhe_row($type,$title,$url,$detail,$id);if($row)$rows[]=$row;};
     foreach(abhcp_modules() as $key=>$m)$add('module',$m[1],$m[3],$m[2],$key);
@@ -23,7 +24,7 @@ function abhe_index($catalog=null){
     foreach($catalog['news']??[] as $r)$add('news',$r['title'],$r['url'],implode(' · ',array_filter([$r['date']??'',abhe_text($r['topics']??[])])));
     foreach($catalog['lessons']??[] as $r)$add('lesson',$r['title'],$r['url'],$r['topic']??'',$r['key']??'');
     if(abhcp_page_url('profitraining'))foreach([false,true] as $past)foreach(array_slice(abhpt_collect($past),0,100) as $p){$d=abhpt_data($p->ID);$add('event',get_the_title($p),abhpt_event_link($p->ID),abhpt_date_label($d).' · '.($past?'Rückblick':'Termin').' · '.$d['venue'],$p->ID);}
-    $unique=[];foreach($rows as $row)$unique[$row['type'].'|'.$row['url']]=$row;return array_values($unique);
+    $unique=[];foreach($rows as $row)$unique[$row['type'].'|'.$row['url']]=$row;$result=array_values($unique);return $cacheable?abhr_cache_set('index',$result):$result;
 }
 function abhe_normalize($s){return trim(preg_replace('/[^a-z0-9]+/',' ',strtolower(remove_accents(strtr($s,['Ä'=>'ae','Ö'=>'oe','Ü'=>'ue','ä'=>'ae','ö'=>'oe','ü'=>'ue','ß'=>'ss'])))));}
 function abhe_terms($q){$stop=['die','der','das','und','mit','für','fuer','von','nach','suche','finden','bitte','abh'];return array_slice(array_values(array_unique(array_filter(explode(' ',abhe_normalize($q)),function($t)use($stop){return strlen($t)>=2&&!in_array($t,$stop,true);}))),0,12);}
@@ -66,8 +67,8 @@ function abhe_navigation(){
 add_filter('the_content',function($content){if(is_admin()||!in_the_loop()||!is_main_query()||post_password_required()||get_post_status()!=='publish')return $content;
     if(is_page(['sales-wizard','fahrzeugfinder','systempartner-center','profitraining','aktuelles'])||is_singular(['abh_vehicle','abh_update']))return $content.abhe_navigation();return $content;
 },35);
-function abhe_diagnostics(){
-    $catalog=abhcp_catalog();$index=abhe_index($catalog);$counts=array_fill_keys(array_keys(abhe_types()),0);foreach($index as $r)$counts[$r['type']]++;
+function abhe_diagnostics($catalog=null){
+    if($catalog===null)$catalog=abhcp_catalog();$index=abhe_index($catalog);$counts=array_fill_keys(array_keys(abhe_types()),0);foreach($index as $r)$counts[$r['type']]++;
     $missing=0;foreach($catalog['comparison']??[] as $r)if(empty($r['nutzlast'])||empty($r['zulaessiges_gesamtgewicht']))$missing++;
     $sourceCount=0;$enabled=0;if(function_exists('abhnc_sources'))foreach(abhnc_sources() as $s){$sourceCount++;if(!empty($s['enabled'])&&!empty($s['rights']))$enabled++;}
     return ['counts'=>$counts,'missing_weights'=>$missing,'sources'=>$sourceCount,'enabled_sources'=>$enabled,'news_cron'=>defined('ABHNC_CRON')&&wp_next_scheduled(ABHNC_CRON),'nutzi'=>function_exists('abhsa_local_answer'),'search'=>!!abhe_url(),'limited'=>!empty($catalog['comparison_limited'])];
@@ -75,7 +76,7 @@ function abhe_diagnostics(){
 add_action('admin_menu',function(){add_menu_page('ABH Systemcockpit','ABH Systemcockpit','manage_options','abhe-cockpit','abhe_admin','dashicons-networking',27);});
 function abhe_admin(){
     if(!current_user_can('manage_options'))return;$d=abhe_diagnostics();
-    echo '<div class="wrap"><h1>ABH Systemcockpit</h1><p>Version '.esc_html(ABHSP_VERSION).' · Lesende Bestands- und Funktionsübersicht, keine automatische Datenänderung.</p><h2>Öffentlicher Suchindex</h2><table class="widefat striped"><tbody>';
+    echo '<div class="wrap"><h1>ABH Systemcockpit</h1><p>Version '.esc_html(ABHSP_VERSION).' · Lesende Bestands- und Funktionsübersicht, keine automatische Datenänderung.</p>'.abhr_nav().'<h2>Öffentlicher Suchindex</h2><table class="widefat striped"><tbody>';
     foreach($d['counts'] as $k=>$n)echo '<tr><th>'.esc_html(abhe_types()[$k]).'</th><td>'.esc_html($n).'</td></tr>';
     echo '</tbody></table><h2>Qualität und Systemstatus</h2><ul><li>Fahrzeuge im Beratungskatalog ohne Nutzlast oder Gesamtgewicht: '.esc_html($d['missing_weights']).'</li><li>News-Quellen mit aktivierter Nutzung und Freigabe: '.esc_html($d['enabled_sources'].' / '.$d['sources']).'</li><li>News-Zeitplan: '.($d['news_cron']?'vorhanden':'nicht geplant').'</li><li>NUTZI lokale Schnittstelle: '.($d['nutzi']?'vorhanden':'nicht erkannt').'</li><li>Sales Cockpit / Suche: '.($d['search']?'veröffentlicht':'Seite fehlt').'</li></ul>';
     if($d['limited'])echo '<p>Der Fahrzeugindex ist begrenzt; Angaben stellen einen Auszug dar.</p>';

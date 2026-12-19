@@ -4,11 +4,12 @@ if (!defined('ABSPATH')) exit;
 /** No submissions or customer records: consultation data stays in the browser. */
 function abhsp_guided_sales_url() {
     $page = get_page_by_path('sales-wizard');
-    return $page && $page->post_status === 'publish' ? get_permalink($page) : '';
+    return $page && $page->post_status === 'publish' && $page->post_password === '' ? get_permalink($page) : '';
 }
 
 /** Public catalog, only verified fields. No consultation submissions. */
 function abhsp_guided_sales_catalog() {
+    $cached=abhr_cache_get('guided_catalog');if($cached!==null)return $cached;
     $rows = [];
     $schema = abhsp_attr_schema();
     $query = new WP_Query(['post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'posts_per_page'=>200,'no_found_rows'=>false,'ignore_sticky_posts'=>true]);
@@ -28,7 +29,7 @@ function abhsp_guided_sales_catalog() {
         }
         $rows[]=$row;
     }
-    return ['schema'=>1,'vehicles'=>$rows,'limited'=>$query->found_posts>200,'system_categories'=>abhsp_guided_sales_system_categories(),'systems'=>abhi_catalog()];
+    return abhr_cache_set('guided_catalog',['schema'=>1,'vehicles'=>$rows,'limited'=>$query->found_posts>200,'system_categories'=>abhsp_guided_sales_system_categories(),'systems'=>abhi_catalog()]);
 }
 
 /** Extension point for future Systempartner Center: no partner claims without verified product data. */
@@ -50,7 +51,7 @@ add_shortcode('abh_sales_wizard', 'abhsp_guided_sales_shortcode');
 function abhsp_guided_sales_vehicle_link($html, $id) {
     $url = abhsp_guided_sales_url();
     $vehicle = get_post((int)$id);
-    if (!$url || !$vehicle || $vehicle->post_status !== 'publish') return $html;
+    if (!$url || !$vehicle || $vehicle->post_status !== 'publish' || $vehicle->post_password !== '') return $html;
     return $html . '<section class="abhsp-detail-section"><h2>Beratung zu diesem Fahrzeug</h2><p>Prüfen Sie gemeinsam mit Ihrem Kunden, welche Anforderungen das Fahrzeug erfüllen soll.</p><a class="button primary" href="' . esc_url(add_query_arg('vehicle', (int)$id, $url)) . '">Sales Wizard starten</a></section>';
 }
 add_filter('abhsp_vehicle_saleswizard_html', 'abhsp_guided_sales_vehicle_link', 10, 2);

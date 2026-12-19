@@ -7,6 +7,7 @@ function abhcp_page_url($path) {
 }
 
 function abhcp_modules() {
+    $cached=abhr_cache_get('modules');if($cached!==null)return $cached;
     $tools = abhptc_tools();
     $training = abhcp_page_url('profitraining');
     $items = array(
@@ -19,7 +20,7 @@ function abhcp_modules() {
         'events'=>array('Veranstaltungen','ABH Profitraining','Termine, Teilnahme und Jahresrückblicke entdecken.',$training,'Weiterbildung'),
         'news'=>array('Branche im Blick','Aktuelles','Veröffentlichte Branchen- und Herstellermeldungen lesen.',abhcp_page_url('aktuelles'),'Aktuelles')
     );
-    return array_filter($items,function($v){return !empty($v[3]);});
+    return abhr_cache_set('modules',array_filter($items,function($v){return !empty($v[3]);}));
 }
 function abhcp_steps() {
     return array(
@@ -42,6 +43,7 @@ function abhcp_assets(){
     wp_enqueue_script('abh-sales-cockpit',ABHSP_URL.'assets/sales-cockpit.js',array('abhsp-guided-sales'),ABHSP_VERSION,true);
 }
 function abhcp_catalog(){
+    $cached=abhr_cache_get('catalog');if($cached!==null)return $cached;
     $out=array('vehicles'=>array(),'products'=>array(),'makers'=>array(),'lessons'=>abhptc_lessons());
     $q=new WP_Query(array('post_type'=>'abh_vehicle','post_status'=>'publish','has_password'=>false,'posts_per_page'=>200,'no_found_rows'=>true));
     foreach($q->posts as $p)if(abhsp_detail_public_vehicle($p))$out['vehicles'][]=array('id'=>$p->ID,'title'=>wp_strip_all_tags($p->post_title),'url'=>get_permalink($p));
@@ -53,7 +55,7 @@ function abhcp_catalog(){
     $out['comparison']=$public['vehicles'];
     $out['comparison_limited']=$public['limited'];
     $out['product_candidates']=$public['systems']['products']??array();
-    return $out;
+    return abhr_cache_set('catalog',$out);
 }
 function abhcp_render(){
     abhcp_assets(); $m=abhcp_modules(); $steps=abhcp_steps(); $event=abhcp_next_event(); $catalog=abhcp_catalog();
