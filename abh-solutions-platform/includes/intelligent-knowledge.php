@@ -100,7 +100,7 @@ add_action('admin_post_abhk_review',function(){
     $hash=isset($_POST['hash'])&&is_string($_POST['hash'])?sanitize_text_field(wp_unslash($_POST['hash'])):'';
     $confirmed=isset($_POST['content_confirm'],$_POST['source_confirm'])&&$_POST['content_confirm']==='1'&&$_POST['source_confirm']==='1';
     $audit=abhk_audit();$r=$audit['rows'][$id]??null;$msg='blocked';
-    if($id&&current_user_can('edit_post',$id)&&abhk_review_allowed($r,$audit['limited'],$confirmed,$hash)){
+    if($id&&current_user_can('edit_post',$id)&&abhk_review_allowed($r,$audit['limited'],$confirmed,$hash)&&abhkv_release_allowed($r)){
         $fresh=get_post($id);
         if($fresh&&$fresh->post_type==='abhsa_faq'&&in_array($fresh->post_status,['draft','pending'],true)&&hash_equals($hash,abhk_hash($fresh,abhk_meta($fresh)))){
             $result=wp_update_post(['ID'=>$id,'post_status'=>'publish'],true);$msg=is_wp_error($result)||!$result?'failed':'published';
@@ -138,7 +138,8 @@ function abhk_admin(){
         echo '<p style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto">'.esc_html($r['body']).'</p><p><a class="button" href="'.esc_url(get_edit_post_link($r['id'],'raw')).'">Datensatz bearbeiten</a></p>';
         foreach(['exact'=>'Exakt','similar'=>'Ähnliche Titel'] as $key=>$label)if($r[$key]){echo '<p>'.esc_html($label).': ';foreach(array_slice($r[$key],0,8) as $id)if(isset($rows[$id]))echo '<a href="'.esc_url(get_edit_post_link($id,'raw')).'">'.esc_html($rows[$id]['title']?:'#'.$id).'</a> · ';echo '</p>';}
         $related=abhk_related($r,$catalog);if($related){echo '<p>Öffentliche Katalogeinträge mit Themenüberschneidung (keine Eignungszuordnung): ';foreach($related as $link)echo '<a href="'.esc_url($link['url']).'">'.esc_html($link['title']).'</a> · ';echo '</p>';}
-        if($r['ready']&&!$d['limited']){echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('abhk_review');echo '<input type="hidden" name="action" value="abhk_review"><input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="hash" value="'.esc_attr($r['hash']).'"><p><label><input type="checkbox" name="content_confirm" value="1" required> Inhalt fachlich geprüft, ähnliche Einträge abgeglichen.</label></p><p><label><input type="checkbox" name="source_confirm" value="1" required> Quelle, Aktualität und Nutzungsrechte geprüft.</label></p><button class="button button-primary">Diesen FAQ-Eintrag veröffentlichen</button></form>';}
+        if($r['ready']&&!$d['limited']&&!abhkv_release_allowed($r))echo '<p><a class="button" href="'.esc_url(abhkv_url()).'">Zuerst fachlich validieren</a></p>';
+        if($r['ready']&&!$d['limited']&&abhkv_release_allowed($r)){echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('abhk_review');echo '<input type="hidden" name="action" value="abhk_review"><input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="hash" value="'.esc_attr($r['hash']).'"><p><label><input type="checkbox" name="content_confirm" value="1" required> Inhalt fachlich geprüft, ähnliche Einträge abgeglichen.</label></p><p><label><input type="checkbox" name="source_confirm" value="1" required> Quelle, Aktualität und Nutzungsrechte geprüft.</label></p><button class="button button-primary">Diesen FAQ-Eintrag veröffentlichen</button></form>';}
         echo '</details>';
     }
     echo '<p>';if($page>1)echo '<a class="button" href="'.esc_url(abhk_url(['state'=>$state,'topic'=>$topic,'q'=>$search,'paged'=>$page-1])).'">Zurück</a> ';if($page<$pages)echo '<a class="button" href="'.esc_url(abhk_url(['state'=>$state,'topic'=>$topic,'q'=>$search,'paged'=>$page+1])).'">Weiter</a>';echo '</p></div>';
