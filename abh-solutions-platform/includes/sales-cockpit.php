@@ -63,9 +63,12 @@ function abhcp_render(){
     <div class="abhcp" data-abhcp data-catalog="<?php echo esc_attr(wp_json_encode($catalog)); ?>">
       <header class="abhcp-hero"><div><p class="abhcp-kicker">ABH Solutions</p><h1>Sales Cockpit</h1><p>Von der ersten Kundenfrage bis zur fundierten Beratung. Alle Werkzeuge an einem Ort.</p></div>
       <?php if(isset($m['wizard'])): ?><a class="abhcp-button abhcp-white" href="<?php echo esc_url($m['wizard'][3]); ?>">Sales Wizard öffnen &rarr;</a><?php endif; ?></header>
+      <nav class="abhcp-section-nav" aria-label="Sales Cockpit Bereiche">
+        <a href="#abhcp-current">Beratung</a><a href="#abh-ecosystem">Plattformsuche</a><a href="#abhcp-compare">Fahrzeugvergleich</a><a href="#abhcp-offer">Arbeitsunterlage</a><a href="#abhcp-selection">Merkliste</a><a href="#abhcp-tools">Werkzeuge</a>
+      </nav>
       <?php echo abhin_render($catalog,$event); ?>
       <?php echo abhe_render($catalog); ?>
-      <section class="abhcp-panel abhcp-draft" aria-label="Aktuelle Beratung">
+      <section id="abhcp-current" class="abhcp-panel abhcp-draft" aria-label="Aktuelle Beratung">
         <div class="abhcp-heading"><div><h2>Aktuelle Beratung</h2><p data-abhcp-draft-status>Der Beratungsentwurf wird lokal geprüft.</p></div><strong data-abhcp-draft-count></strong></div>
         <div class="abhcp-draft-grid" data-abhcp-draft-detail hidden>
           <div><progress data-abhcp-draft-progress aria-label="Geklärte Fragen" value="0" max="1"></progress><p data-abhcp-phase></p><p data-abhcp-industry></p></div>
@@ -85,7 +88,7 @@ function abhcp_render(){
         <p class="abhcp-note">Die Arbeitscheckliste gilt für diesen Browser-Tab, nicht als technische Freigabe. Bei einer neuen Beratung bitte zurücksetzen.</p>
         <button type="button" class="abhcp-secondary" data-abhcp-work-reset>Arbeitscheckliste zurücksetzen</button>
       </section>
-      <section class="abhcp-panel abhcp-compare">
+      <section id="abhcp-compare" class="abhcp-panel abhcp-compare">
         <div class="abhcp-heading"><div><h2>Fahrzeugvergleich</h2><p>Bis zu drei veröffentlichte Fahrzeuge gegenüberstellen. Die Beratung dient als Orientierung, nicht als Eignungsnachweis.</p></div></div>
         <button class="abhcp-secondary" type="button" data-abhcp-compare-import>Aus Beratung &amp; Merkliste übernehmen</button>
         <div class="abhcp-compare-controls" data-abhcp-compare-controls></div>
@@ -93,7 +96,7 @@ function abhcp_render(){
         <p data-abhcp-compare-status role="status"></p>
         <?php if(!empty($catalog['comparison_limited'])): ?><small>Auszug aus bis zu 200 Katalogfahrzeugen.</small><?php endif; ?>
       </section>
-      <section class="abhcp-panel abhcp-offer">
+      <section id="abhcp-offer" class="abhcp-panel abhcp-offer">
         <h2>Angebotsvorbereitung</h2><p>Erstellen Sie eine interne Arbeitsunterlage aus Beratungsstatus, Fahrzeugvergleich, Produktvorauswahl und offenen Aufgaben. Kein Kundenangebot, keine Preis- oder Lieferzusage.</p>
         <div data-abhcp-offer-summary></div>
         <button type="button" class="abhcp-button" data-abhcp-offer-pdf>Arbeitsunterlage als PDF</button>
@@ -101,7 +104,7 @@ function abhcp_render(){
       </section>
       <div class="abhcp-layout">
         <section class="abhcp-panel abhcp-workflow">
-          <div class="abhcp-heading"><div><h2>Mein Beratungsablauf</h2><p>Welche Schritte haben Sie bereits erledigt?</p></div><strong data-abhcp-count aria-live="polite">0 / 5</strong></div>
+          <div class="abhcp-heading"><div><h2>Meine Beratungsetappen</h2><p>Übergeordnete Schritte abhaken; die Detailaufgaben finden Sie oben in der Gesprächsvor- und -nachbereitung.</p></div><strong data-abhcp-count aria-live="polite">0 / 5</strong></div>
           <progress data-abhcp-progress aria-label="Erledigte Beratungsschritte" max="5" value="0"></progress>
           <div data-abhcp-next class="abhcp-next" aria-live="polite">Beginnen Sie mit der Bedarfsermittlung.</div>
           <?php foreach($steps as $key=>$step): ?>
@@ -118,7 +121,7 @@ function abhcp_render(){
         </aside>
       </div>
       <div class="abhcp-workspace">
-        <section class="abhcp-panel"><h2>Meine Fahrzeug- &amp; Produktmerkliste</h2><p>Bestehende Merkliste und Beratungsauswahl, ohne zusätzliche Kopien.</p>
+        <section id="abhcp-selection" class="abhcp-panel"><h2>Meine Fahrzeug- &amp; Produktmerkliste</h2><p>Bestehende Merkliste und Beratungsauswahl, ohne zusätzliche Kopien.</p>
           <div class="abhcp-collection">
             <div><h3>Fahrzeuge</h3><ul data-abhcp-vehicles class="abhcp-pin-list"></ul><p data-abhcp-vehicles-empty>Noch keine Fahrzeuge gemerkt.</p><?php if(isset($m['finder'])): ?><a href="<?php echo esc_url(add_query_arg('abh_my_selection','1',$m['finder'][3])); ?>" data-abhcp-vehicle-link>Fahrzeugauswahl bearbeiten &rarr;</a><?php endif; ?></div>
             <div><h3>Systemprodukte</h3><ul data-abhcp-products class="abhcp-pin-list"></ul><p data-abhcp-products-empty>Noch keine Produkte gemerkt.</p><?php if(isset($m['systems'])): ?><a href="<?php echo esc_url($m['systems'][3]); ?>" data-abhcp-product-link>Systempartner Center öffnen &rarr;</a><?php endif; ?></div>
@@ -127,7 +130,7 @@ function abhcp_render(){
         </section>
         <section class="abhcp-panel abhcp-learning"><h2>Fachwissen &amp; Weiterbildung</h2><p data-abhcp-learning-intro>Passende Lernmodule für Ihre Beratung.</p><ul data-abhcp-lessons class="abhcp-pin-list"></ul><label class="abhcp-local"><input type="checkbox" data-abhcp-learning-opt> Freiwillig gespeicherten Academy-Lernstand berücksichtigen</label><p data-abhcp-nutzi-tip>Klärungsbedarf mit NUTZI besprechen.</p><div class="abhcp-actions"><a class="abhcp-button" data-abhcp-nutzi href="<?php echo esc_url($m['nutzi'][3]); ?>">NUTZI fragen</a><?php if(isset($m['coach'])): ?><a class="abhcp-secondary" href="<?php echo esc_url($m['coach'][3]); ?>">Gespräch trainieren</a><?php endif; ?></div><small>Keine automatische Übermittlung von Beratungsantworten oder Lernstand.</small></section>
       </div>
-      <section class="abhcp-tools"><div class="abhcp-heading"><div><h2>Ihre Verkaufswerkzeuge</h2><p>Direkt zur passenden Anwendung.</p></div><label class="abhcp-search">Werkzeuge filtern<input type="search" data-abhcp-search placeholder="z. B. Fahrzeug, Training"></label></div>
+      <section id="abhcp-tools" class="abhcp-tools"><div class="abhcp-heading"><div><h2>Ihre Verkaufswerkzeuge</h2><p>Direkt zur passenden Anwendung.</p></div><label class="abhcp-search">Werkzeuge filtern<input type="search" data-abhcp-search placeholder="z. B. Fahrzeug, Training"></label></div>
       <div class="abhcp-grid">
       <?php foreach($m as $key=>$v): ?><article class="abhcp-card" data-abhcp-module="<?php echo esc_attr($key); ?>">
         <div class="abhcp-card-top"><span><?php echo esc_html($v[4]); ?></span><button type="button" data-abhcp-pin="<?php echo esc_attr($key); ?>" aria-pressed="false" aria-label="<?php echo esc_attr($v[1].' als Favorit markieren'); ?>">☆</button></div>
@@ -142,7 +145,7 @@ add_shortcode('abh_sales_cockpit','abhcp_render');
 
 // Existing pages and menu items remain unchanged; contextual entry on the wizard.
 add_filter('the_content',function($content){
-    if(!is_singular('page') || !in_the_loop() || !is_main_query() || !is_page('sales-wizard'))return $content;
+    if(is_admin() || post_password_required() || get_post_status()!=='publish' || !is_singular('page') || !in_the_loop() || !is_main_query() || !is_page('sales-wizard'))return $content;
     $url=abhcp_page_url('sales-cockpit');
     return $url?'<p class="abhcp-back"><a href="'.esc_url($url).'">&larr; Zum Sales Cockpit</a></p>'.$content:$content;
 },20);

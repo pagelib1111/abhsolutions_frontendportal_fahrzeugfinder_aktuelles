@@ -29,7 +29,7 @@ function abhe_index($catalog=null){
 function abhe_normalize($s){return trim(preg_replace('/[^a-z0-9]+/',' ',strtolower(remove_accents(strtr($s,['Ä'=>'ae','Ö'=>'oe','Ü'=>'ue','ä'=>'ae','ö'=>'oe','ü'=>'ue','ß'=>'ss'])))));}
 function abhe_terms($q){$stop=['die','der','das','und','mit','für','fuer','von','nach','suche','finden','bitte','abh'];return array_slice(array_values(array_unique(array_filter(explode(' ',abhe_normalize($q)),function($t)use($stop){return strlen($t)>=2&&!in_array($t,$stop,true);}))),0,12);}
 function abhe_rank($rows,$query,$type=''){
-    $terms=abhe_terms($query);$out=[];if($query!==''&&!$terms)return [];
+    $terms=abhe_terms($query);$out=[];if(trim($query)!==''&&!$terms)return [];
     foreach($rows as $row){if($type!==''&&$row['type']!==$type)continue;$title=abhe_normalize($row['title']);$body=abhe_normalize($row['detail']);$score=0;
         foreach($terms as $term){if(strpos($title,$term)!==false)$score+=5;elseif(strpos($body,$term)!==false)$score+=1;else continue 2;}
         $row['score']=$score;$out[]=$row;}
@@ -50,7 +50,7 @@ function abhe_render($catalog=null){
     $rows=abhe_index($catalog);ob_start(); ?>
     <section class="abhcp-panel abhe" id="abh-ecosystem" data-abhe data-index="<?php echo esc_attr(wp_json_encode($rows)); ?>">
       <h2>ABH-Plattformsuche</h2><p>Fahrzeuge, Produkte, Nachrichten und Weiterbildung gemeinsam durchsuchen.</p>
-      <form data-abhe-form class="abhe-form"><label>Suchbegriff<input type="search" data-abhe-query maxlength="120" placeholder="z. B. Ladungssicherung"></label><label>Bereich<select data-abhe-type><option value="">Alle Bereiche</option><?php foreach(abhe_types() as $key=>$label): ?><option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label><button class="abhcp-button" type="submit">Suchen</button></form>
+      <form data-abhe-form class="abhe-form"><label>Suchbegriff<input type="search" data-abhe-query maxlength="120" placeholder="z. B. Ladungssicherung"></label><label>Bereich<select data-abhe-type><option value="">Alle Bereiche</option><?php foreach(abhe_types() as $key=>$label): ?><option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($label); ?></option><?php endforeach; ?></select></label><div class="abhe-form-actions"><button class="abhcp-button" type="submit">Suchen</button><button class="abhcp-secondary" type="reset">Zurücksetzen</button></div></form>
       <div data-abhe-context hidden><h3>Aus Ihrer aktuellen Beratung</h3><div data-abhe-recommend></div><small>Lokale Hinweise, keine bestätigte technische Eignung.</small></div>
       <p data-abhe-status role="status"></p><ul data-abhe-results class="abhe-results"></ul><button type="button" class="abhcp-secondary" data-abhe-more hidden>Weitere Treffer</button>
       <p class="abhe-note">Suchindex: bis zu 200 Fahrzeuge, Produkte und Partner je Bereich, 15 Nachrichten, jeweils 100 Termine und Rückblicke. Fachfragen beantwortet NUTZI; für die Plattformsuche im Chat „ABH-Suche: Suchbegriff“ eingeben.</p>
@@ -60,11 +60,12 @@ function abhe_render($catalog=null){
 }
 add_shortcode('abh_ecosystem',function(){return abhe_render();});
 function abhe_navigation(){
-    $url=abhe_url();if(!$url)return '';abhe_assets();$out='<nav class="abhe-nav" aria-label="ABH-Werkzeuge"><a href="'.esc_url($url).'">Plattformsuche</a>';
+    $url=abhe_url();if(!$url)return '';abhe_assets();$out='<nav class="abhe-nav" aria-label="ABH-Werkzeuge"><a href="'.esc_url(abhcp_page_url('sales-cockpit')).'">Sales Cockpit</a><a href="'.esc_url($url).'">Plattformsuche</a>';
     foreach(abhcp_modules() as $key=>$m)if(in_array($key,['wizard','finder','systems','nutzi','events','news'],true))$out.='<a href="'.esc_url($m[3]).'">'.esc_html($m[1]).'</a>';
     return $out.'</nav>';
 }
 add_filter('the_content',function($content){if(is_admin()||!in_the_loop()||!is_main_query()||post_password_required()||get_post_status()!=='publish')return $content;
+    if(strpos($content,'class="abhe-nav"')!==false)return $content;
     if(is_page(['sales-wizard','fahrzeugfinder','systempartner-center','profitraining','aktuelles'])||is_singular(['abh_vehicle','abh_update']))return $content.abhe_navigation();return $content;
 },35);
 function abhe_diagnostics($catalog=null){

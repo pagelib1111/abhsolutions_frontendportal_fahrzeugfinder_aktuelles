@@ -22,3 +22,9 @@
 .abhcp .abhcp-panel,.abhcp .abhcp-card{overflow-wrap:anywhere}
 @media(max-width:720px){.abhcp-workflow-grid,.abhcp-compare-controls{grid-template-columns:minmax(0,1fr)}.abhcp-hero .abhcp-button,.abhcp-offer .abhcp-button{width:100%}.abhcp-workflow-grid>div{padding:12px}.abhcp{padding-bottom:80px}}
 .abhcp-recommend>div+div{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.abhcp-recommend>div:first-child h3{color:var(--blue)}.abhcp-recommend h3{font-size:17px}.abhcp-recommend a{font-weight:700}
+
+/* Beta 3: direct section navigation, no new sticky overlay. */
+.abhcp-section-nav{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px;align-items:center}
+.abhcp-section-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;color:var(--blue);font-weight:600;background:white;overflow-wrap:anywhere}
+.abhcp [id^="abhcp-"]{scroll-margin-top:120px}.abhcp-section-nav a:focus-visible{outline:3px solid #2a83c5;outline-offset:2px}
+@media(max-width:720px){.abhcp-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.abhcp-section-nav a{min-width:0;font-size:14px;padding:8px}.abhcp input[type=search],.abhcp select{font-size:16px}.abhcp{padding-bottom:100px}}

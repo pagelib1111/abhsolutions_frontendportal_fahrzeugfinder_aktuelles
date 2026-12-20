@@ -16,15 +16,15 @@ function recommendations(rows,s){
  const tool=rows.find(r=>r.type==='module'&&r.id===key);
  return [...(tool?[tool]:[]),...(lesson?[lesson]:[]),...selected.slice(0,5)];
 }
-function safeUrl(s,origin){try{const u=new URL(s,origin);return u.origin===origin&&['https:','http:'].includes(u.protocol)?u.href:'';}catch(e){return '';}}
+function safeUrl(s,origin){try{const u=new URL(s,origin);return u.origin===origin&&!u.username&&!u.password&&['https:','http:'].includes(u.protocol)?u.href:'';}catch(e){return '';}}
 if(typeof module!=='undefined'&&module.exports){module.exports={normalize,terms,rank,recommendations,safeUrl};return;}
 function mount(root){
  let rows;try{rows=JSON.parse(root.dataset.index);}catch(e){return;}if(!Array.isArray(rows))return;
  const query=root.querySelector('[data-abhe-query]'),type=root.querySelector('[data-abhe-type]'),list=root.querySelector('[data-abhe-results]'),status=root.querySelector('[data-abhe-status]'),more=root.querySelector('[data-abhe-more]');
  rows=rows.filter(r=>r&&types[r.type]&&safeUrl(r.url,location.origin));let limit=12;
- function item(r){const li=document.createElement('li'),a=document.createElement('a'),small=document.createElement('small');a.href=safeUrl(r.url,location.origin);a.textContent=r.title;small.textContent=types[r.type]+(r.detail?' · '+r.detail:'');li.append(a,small);return li;}
- function render(){const result=rank(rows,query.value.slice(0,120),type.value);list.replaceChildren(...result.slice(0,limit).map(item));status.textContent=result.length?result.length+' Treffer im Suchindex':'Keine passenden Einträge gefunden.';more.hidden=result.length<=limit;}
- root.querySelector('[data-abhe-form]').addEventListener('submit',e=>{e.preventDefault();limit=12;render();});type.addEventListener('change',()=>{limit=12;render();});query.addEventListener('input',()=>{limit=12;render();});more.addEventListener('click',()=>{limit+=12;render();});
+ function item(r){const li=document.createElement('li'),a=document.createElement('a'),small=document.createElement('small');a.href=safeUrl(r.url,location.origin);a.textContent=r.title;small.textContent=(r.type==='partner'&&r.detail==='Fahrzeughersteller'?'Aufbauhersteller':types[r.type])+(r.detail?' · '+r.detail:'');li.append(a,small);return li;}
+ function render(){const result=rank(rows,query.value.slice(0,120),type.value);list.replaceChildren(...result.slice(0,limit).map(item));status.textContent=result.length?result.length+' Treffer im Suchindex':'Keine passenden Einträge gefunden.';more.hidden=result.length<=limit;if(result.length>limit)status.textContent+=' · '+limit+' angezeigt';}
+ const form=root.querySelector('[data-abhe-form]');form.addEventListener('submit',e=>{e.preventDefault();limit=12;render();});form.addEventListener('reset',e=>{e.preventDefault();query.value='';type.value='';limit=12;render();query.focus();});type.addEventListener('change',()=>{limit=12;render();});query.addEventListener('input',()=>{limit=12;render();});more.addEventListener('click',()=>{const previous=limit;limit+=12;render();const next=list.children[previous]?.querySelector('a');if(next)next.focus();});
  try{const s=window.ABHGuidedSales?.draftSummary(JSON.parse(localStorage.getItem('abhgs-draft-v1')||'null'));const rec=recommendations(rows,s);if(rec.length){const target=root.querySelector('[data-abhe-recommend]');const ul=document.createElement('ul');ul.className='abhe-results';ul.append(...rec.map(item));target.append(ul);root.querySelector('[data-abhe-context]').hidden=false;}}catch(e){}
  render();
 }
