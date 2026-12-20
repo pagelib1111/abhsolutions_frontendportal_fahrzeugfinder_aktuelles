@@ -33,7 +33,7 @@ function abhr_route_checks(){
     foreach($rules as $key=>$v){
         $p=get_page_by_path($v[1]);$url=$p&&$p->post_status==='publish'&&$p->post_password===''?get_permalink($p):'';
         $short=$v[2]===''||shortcode_exists($v[2]);$attached=$v[2]===''||($p&&has_shortcode($p->post_content,$v[2]));
-        $out[$key]=['title'=>$v[0],'url'=>$url,'state'=>!$url||!$short||!abhr_link_is_local($url)?'blocked':($attached?'ok':'review'),'detail'=>!$url?'Seite fehlt, unveröffentlicht oder geschützt.':(!$short?'Shortcode nicht registriert.':(!$attached?'Shortcode nicht direkt im Seiteninhalt; Theme-/Builder-Einbindung manuell prüfen.':'Route und Registrierung vorhanden; Browserprüfung separat.'))];
+        $out[$key]=['title'=>$v[0],'url'=>$url,'state'=>!$url||!$short||!abhr_link_is_local($url)?'blocked':($attached?'ok':'review'),'detail'=>!$url?'Seite fehlt, unveröffentlicht oder geschützt.':(!$short?'Shortcode nicht registriert.':(!$attached?($key==='events'&&has_filter('the_content','abhpt_page_content')!==false?'Profitraining-Content-Hook registriert; Theme-Ausgabe im Browser prüfen.':'Shortcode nicht direkt im Seiteninhalt; Theme-/Builder-Einbindung manuell prüfen.'):'Route und Registrierung vorhanden; Browserprüfung separat.'))];
     }
     $finder=$m['finder'][3]??'';$type=get_post_type_object('abh_vehicle');
     $out['finder']=['title'=>'Fahrzeugfinder','url'=>$finder,'state'=>$finder&&$type&&$type->publicly_queryable&&abhr_link_is_local($finder)?'ok':'blocked','detail'=>'Veröffentlichte Seite oder Fahrzeugarchiv; kein zusätzlicher Seitenzwang.'];
@@ -51,7 +51,7 @@ function abhr_security_checks(){
     foreach(['abh_systemdraft'=>'Systemprodukt-Vorschläge','abh_training_guest'=>'Profitraining-Anmeldedaten','abhsa_request'=>'Assist-Anfragen','abhsa_faq'=>'FAQ-Verwaltung','abhn_document'=>'Importierte Quelldokumente'] as $key=>$label)$out[$key]=['title'=>$label.' – Zugriff','state'=>abhr_private_type_check($key)?'ok':'review','detail'=>'Prüft CPT-Sichtbarkeit, REST, Suche und Verwaltungsberechtigung; kein vollständiger Penetrationstest.'];
     $https=wp_parse_url(home_url('/'),PHP_URL_SCHEME)==='https';
     $out['https']=['title'=>'HTTPS-Konfiguration','state'=>$https?'ok':'blocked','detail'=>'WordPress-Home-URL; Zertifikatsprüfung separat.'];
-    $debug=defined('WP_DEBUG')&&WP_DEBUG&&defined('WP_DEBUG_DISPLAY')&&WP_DEBUG_DISPLAY;
+    $debug=defined('WP_DEBUG')&&WP_DEBUG&&(!defined('WP_DEBUG_DISPLAY')||WP_DEBUG_DISPLAY);
     $out['debug']=['title'=>'Öffentliche Debug-Ausgabe','state'=>$debug?'blocked':'ok','detail'=>$debug?'WP_DEBUG und WP_DEBUG_DISPLAY aktiv.':'Keine gleichzeitig aktivierte öffentliche WordPress-Debug-Ausgabe.'];
     $out['index']=['title'=>'Suchmaschinen / Testdomain','state'=>'review','detail'=>get_option('blog_public')?'Indexierung laut WordPress erlaubt – Testschutz und robots separat prüfen.':'WordPress bittet Suchmaschinen um Nichtindexierung; Zugriffsschutz separat prüfen.'];
     $out['protection']=['title'=>'Passwortschutz und Rollen','state'=>'review','detail'=>'Externer Test mit nicht angemeldeter Sitzung und Hersteller-Testkonto erforderlich; kein Passwort oder Rollenrecht wird geändert.'];
@@ -87,7 +87,7 @@ function abhr_release_data(){
 function abhr_nav(){
     if(!current_user_can('manage_options'))return '';
     $groups=[
-        'Betrieb'=>[['Platform Readiness','admin.php?page=abhr-cockpit'],['Content & Data Readiness','admin.php?page=abhd-cockpit'],['UX & Abnahme','admin.php?page=abhux-cockpit'],['Systemstatus','admin.php?page=abhe-cockpit']],
+        'Betrieb'=>[['Go-Live Readiness','admin.php?page=abhrc-cockpit'],['Platform Readiness','admin.php?page=abhr-cockpit'],['Content & Data Readiness','admin.php?page=abhd-cockpit'],['UX & Abnahme','admin.php?page=abhux-cockpit'],['Systemstatus','admin.php?page=abhe-cockpit']],
         'Katalog & Vertrieb'=>[['Fahrzeuge','edit.php?post_type=abh_vehicle'],['Systempartner','edit.php?post_type=abh_systempartner'],['Systemprodukte','edit.php?post_type=abh_systemproduct'],['Produktfreigaben','admin.php?page=abhscp-review']],
         'Wissen & Redaktion'=>[['NUTZI-Einstellungen','admin.php?page=abhsa-settings'],['Knowledge Cockpit','admin.php?page=abhk-cockpit'],['Quellenrecherche','admin.php?page=abhke-cockpit'],['Fachliche Validierung','admin.php?page=abhkv-cockpit'],['Webquellen','admin.php?page=abhn-web'],['News Center','edit.php?post_type=abh_update&page=abhnc-center']],
         'Training'=>[['Profitraining','admin.php?page=abhpt-cockpit'],['Teilnehmerverwaltung','admin.php?page=abhptr-guests'],['Lernmodule','edit.php?post_type=abh_training_lesson']],

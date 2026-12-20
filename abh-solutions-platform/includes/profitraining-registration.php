@@ -70,12 +70,18 @@ function abhptr_booking($event,$rows,$send=true){
     if(!is_wp_error($result)&&$send)foreach($result as $r)abhptr_mail($r['id'],'booking');
     return $result;
 }
+/** Non-production host/environment protection also works without the protection plugin. */
+function abhptr_mail_allowed($host,$protected,$environment,$explicit){
+    $host=strtolower(rtrim((string)$host,'.'));
+    $test=$host==='abhsolutions.mast-ueberrascht.de'||substr($host,-strlen('.mast-ueberrascht.de'))==='.mast-ueberrascht.de'||$host===''||$protected||$environment!=='production';
+    return !$test||$explicit==='1';
+}
 function abhptr_mail($id,$kind){
     $p=get_post($id);if(!$p||$p->post_type!=='abh_training_guest'||$p->post_status!=='private')return false;
     $event=(int)abhptr_get($id,'event');$e=get_post($event);
     if(!$e||$e->post_type!=='abh_training_event'||abhptr_get($event,'mail')!=='1'||!is_email(abhptr_get($id,'email')))return false;
     // Explicit separate test-domain safety switch; mail remains disabled by default.
-    if((string)get_option('password_protected_status')==='1'&&abhptr_get($event,'testmail')!=='1')return false;
+    if(!abhptr_mail_allowed(wp_parse_url(home_url('/'),PHP_URL_HOST),(string)get_option('password_protected_status')==='1',wp_get_environment_type(),abhptr_get($event,'testmail')))return false;
     $state=abhptr_get($id,'state');
     $title=wp_strip_all_tags(get_the_title($event));$m=abhpt_data($event);$subject='ABH Profitraining – '.$title;
     $greeting='Guten Tag '.abhptr_get($id,'first').' '.abhptr_get($id,'last').",\n\n";
@@ -116,7 +122,7 @@ function abhptr_transition($event,$id,$action){
 function abhptr_settings_box($p){
     wp_nonce_field('abhptr_settings','abhptr_settings_nonce');
     echo '<p><label>Verfahren <select name="abhptr_mode"><option value="external" '.selected(abhptr_get($p->ID,'mode')!=='internal',true,false).'>Externer Anmeldelink (bisher)</option><option value="internal" '.selected(abhptr_get($p->ID,'mode'),'internal',false).'>Interne Online-Anmeldung</option></select></label></p><p>Kapazität 0 = unbegrenzt; bei ausgeschöpfter Kapazität erfolgt eine Wartelistenanmeldung. Der Anmeldestatus muss auf Offen stehen.</p>';
-    foreach(array('mail'=>'Status- und Einladungs-Mails aktivieren','testmail'=>'Versand auch auf der passwortgeschützten Testdomain ausdrücklich erlauben','reminder'=>'Automatische Erinnerung zwei Tage vor Beginn','feedback'=>'Automatische Feedback-Einladung nach Ende (nur eingecheckte Teilnehmer)') as $k=>$label)echo '<p><label><input type="checkbox" name="abhptr_'.esc_attr($k).'" value="1" '.checked(abhptr_get($p->ID,$k),'1',false).'> '.esc_html($label).'</label></p>';
+    foreach(array('mail'=>'Status- und Einladungs-Mails aktivieren','testmail'=>'Versand auf geschützten oder nichtproduktiven Websites ausdrücklich erlauben','reminder'=>'Automatische Erinnerung zwei Tage vor Beginn','feedback'=>'Automatische Feedback-Einladung nach Ende (nur eingecheckte Teilnehmer)') as $k=>$label)echo '<p><label><input type="checkbox" name="abhptr_'.esc_attr($k).'" value="1" '.checked(abhptr_get($p->ID,$k),'1',false).'> '.esc_html($label).'</label></p>';
     echo '<p>Vor produktiver Nutzung Datenschutzhinweis, Empfänger und E-Mail-Zustellung prüfen.</p>';
 }
 add_action('add_meta_boxes_abh_training_event',function(){add_meta_box('abhptr-settings','Interne Anmeldung & E-Mail','abhptr_settings_box','abh_training_event','normal');});
