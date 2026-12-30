@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const read=f=>fs.readFileSync('abh-solutions-platform/'+f,'utf8');
 const main=read('abh-solutions-platform.php'),rc=read('includes/go-live-readiness.php'),reg=read('includes/profitraining-registration.php'),p=read('includes/platform-readiness.php');
 test('RC 1 loads gate, preserves previous UX and registers admin-only navigation',()=>{
- assert.match(main,/Version: 0\.9\.(?:16-rc\.1|17)/);assert.match(main,/includes\/ux-acceptance\.php/);assert.match(main,/includes\/go-live-readiness\.php/);
+ assert.match(main,/Version: 0\.9\.(?:16-rc\.1|17|18)/);assert.match(main,/includes\/ux-acceptance\.php/);assert.match(main,/includes\/go-live-readiness\.php/);
  assert.match(p,/admin\.php\?page=abhrc-cockpit/);assert.match(rc,/add_submenu_page\('abhe-cockpit'.*'manage_options','abhrc-cockpit'/);
  for(const fn of ['abhrc_migration_inventory','abhrc_data','abhrc_admin'])assert.match(rc,new RegExp('function '+fn+'\\(\\)\\{\\s*if\\(!current_user_can\\(\'manage_options\'\\)\\)'));
 });
