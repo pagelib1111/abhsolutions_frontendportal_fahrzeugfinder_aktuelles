@@ -64,7 +64,7 @@ function abhe_navigation(){
     foreach(abhcp_modules() as $key=>$m)if(in_array($key,['wizard','finder','systems','nutzi','events','news'],true))$out.='<a href="'.esc_url($m[3]).'">'.esc_html($m[1]).'</a>';
     return $out.'</nav>';
 }
-add_filter('the_content',function($content){if(is_admin()||!in_the_loop()||!is_main_query()||post_password_required()||get_post_status()!=='publish')return $content;
+add_filter('the_content',function($content){if(function_exists('abhu_navigation'))return $content;if(is_admin()||!in_the_loop()||!is_main_query()||post_password_required()||get_post_status()!=='publish')return $content;
     if(strpos($content,'class="abhe-nav"')!==false)return $content;
     if(is_page(['sales-wizard','fahrzeugfinder','systempartner-center','profitraining','aktuelles'])||is_singular(['abh_vehicle','abh_update']))return $content.abhe_navigation();return $content;
 },35);
