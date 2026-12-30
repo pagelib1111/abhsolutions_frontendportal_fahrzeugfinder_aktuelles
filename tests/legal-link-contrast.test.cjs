@@ -1,0 +1,10 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const css=fs.readFileSync('abh-solutions-platform/assets/detail-pages.css','utf8');
+const php=fs.readFileSync('abh-solutions-platform/includes/detail-pages.php','utf8');
+assert.ok(php.includes("is_page(array('impressum','datenschutzerklaerung'))||is_privacy_policy()"));
+assert.ok(php.includes("$classes[]='abhsp-legal-page'"));
+assert.match(css,/body\.abhsp-legal-page #main \.col-inner p a\{color:#005eab;text-decoration:underline;[^}]*overflow-wrap:anywhere/);
+const lum = h => h.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+for(const c of ['005eab','004b89'])assert.ok(1.05/(lum(c)+.05)>=4.5);
+console.log('PASS legal link scope, color contrast, underline and long-link wrapping');
