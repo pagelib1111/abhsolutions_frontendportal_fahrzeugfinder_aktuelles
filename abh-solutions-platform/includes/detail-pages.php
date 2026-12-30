@@ -152,3 +152,6 @@ add_action('wp_enqueue_scripts',function(){
     wp_enqueue_script('abhsp-detail',ABHSP_URL.'assets/detail-pages.js',array(),ABHSP_VERSION,true);
 },30);
 add_filter('document_title_parts',function($parts){if(abhsp_detail_is_maker_route()&&!post_password_required(get_queried_object_id())){$p=get_post(abhsp_detail_maker_id());if(abhsp_maker_public($p))$parts['title']=$p->post_title.' – Aufbauhersteller';}return $parts;});
+
+// Scope readable text links to the two legal pages, independently of page IDs.
+add_filter('body_class',function($classes){if(is_page(array('impressum','datenschutzerklaerung'))||is_privacy_policy())$classes[]='abhsp-legal-page';return $classes;});
