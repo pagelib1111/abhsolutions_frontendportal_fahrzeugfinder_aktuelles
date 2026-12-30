@@ -101,7 +101,7 @@ function abhu_navigation($kind) {
 }
 add_action('wp_enqueue_scripts',function(){
     if(!abhu_route_kind())return;
-    wp_enqueue_style('abhu-platform',ABHSP_URL.'assets/unified-platform.css',[],ABHSP_VERSION);
+    wp_enqueue_style('abhu-platform',ABHSP_URL.'assets/unified-platform.css',[],ABHSP_VERSION.'-1');
     wp_enqueue_script('abhsp-guided-sales',ABHSP_URL.'assets/guided-sales.js',[],ABHSP_VERSION,true);
     wp_enqueue_script('abhu-platform',ABHSP_URL.'assets/unified-platform.js',['abhsp-guided-sales'],ABHSP_VERSION,true);
 });
