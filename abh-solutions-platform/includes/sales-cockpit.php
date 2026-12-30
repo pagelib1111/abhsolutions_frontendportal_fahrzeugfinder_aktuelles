@@ -144,7 +144,7 @@ function abhcp_render(){
 add_shortcode('abh_sales_cockpit','abhcp_render');
 
 // Existing pages and menu items remain unchanged; contextual entry on the wizard.
-add_filter('the_content',function($content){
+add_filter('the_content',function($content){if(function_exists('abhu_navigation'))return $content;
     if(is_admin() || post_password_required() || get_post_status()!=='publish' || !is_singular('page') || !in_the_loop() || !is_main_query() || !is_page('sales-wizard'))return $content;
     $url=abhcp_page_url('sales-cockpit');
     return $url?'<p class="abhcp-back"><a href="'.esc_url($url).'">&larr; Zum Sales Cockpit</a></p>'.$content:$content;
