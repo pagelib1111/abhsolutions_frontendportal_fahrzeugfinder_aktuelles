@@ -5,7 +5,7 @@ const p=fs.readFileSync('abh-solutions-platform/includes/content-readiness.php',
 const main=fs.readFileSync('abh-solutions-platform/abh-solutions-platform.php','utf8');
 const nav=fs.readFileSync('abh-solutions-platform/includes/platform-readiness.php','utf8');
 test('beta 2 loads module and adds backend navigation',()=>{
- assert.match(main,/Version: 0\.9\.(?:16-(?:beta\.[23]|rc\.1)|17)/);
+ assert.match(main,/Version: 0\.9\.(?:16-(?:beta\.[23]|rc\.1)|17|18)/);
  assert.match(main,/includes\/content-readiness\.php/);
  assert.match(nav,/admin\.php\?page=abhd-cockpit/);
  assert.match(p,/add_submenu_page\('abhe-cockpit'.*'manage_options','abhd-cockpit'/);
