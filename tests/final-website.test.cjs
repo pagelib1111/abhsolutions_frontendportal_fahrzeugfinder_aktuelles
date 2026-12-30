@@ -7,7 +7,7 @@ const nav=fs.readFileSync('abh-solutions-platform/includes/unified-platform.php'
 const main=fs.readFileSync('abh-solutions-platform/abh-solutions-platform.php','utf8');
 assert.match(main,/Version: 0\.9\.18/);
 for(const p of ['produkte/fahrzeugloesungen','produkte/aufbauloesungen','produkte/zubehoer','produkte/fahrzeugfinder','produkte/angebot-des-monats','aktuelles','kontakt'])assert(php.includes(p));
-for(const p of ['post_password_required()',"post_status==='publish'","trim((string)get_post_field('post_content'",'WP_HTML_Tag_Processor','abhsc_worlds()','abhsp_offer_banner()','abh_aktuelles mode="full"','flatsome_footer','wp_nav_menu_items','option_abhsa_settings'])assert(php.includes(p),p);
+for(const p of ['post_password_required()',"post_status==='publish'","trim((string)get_post_field('post_content'",'WP_HTML_Tag_Processor','abhsc_worlds()','abhsp_offer_banner()','abh_aktuelles mode="full"','flatsome_footer','wp_nav_menu_objects','nav_menu_link_attributes','option_abhsa_settings'])assert(php.includes(p),p);
 assert(!/update_option\(|wp_update_post\(|wp_insert_post\(|wp_set_post_terms\(|wp_remote_|wp_mail\(/.test(php));
 assert(!/fetch\(|\.submit\(|localStorage\./.test(js));
 assert.match(nav,/data-abhf-menu open/);
