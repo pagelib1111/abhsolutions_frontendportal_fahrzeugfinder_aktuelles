@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {draftStatus}=require('../abh-solutions-platform/assets/unified-platform.js');
+const guided=require('../abh-solutions-platform/assets/guided-sales.js');
+assert.equal(draftStatus(null,guided),'');
+assert.equal(draftStatus('{',guided),'');
+assert.equal(draftStatus('{}',guided),'');
+assert.equal(draftStatus('{}',null),'');
+assert.match(draftStatus(JSON.stringify({step:2,answers:{}}),guided),/^Lokaler Beratungsentwurf · \d+ von \d+ Pflichtangaben$/);
+assert.equal(draftStatus('{}',{draftSummary:()=>({present:true,done:7,total:4})}),'');
+const php=fs.readFileSync('abh-solutions-platform/includes/unified-platform.php','utf8');
+for(const check of ['post_password_required()','get_post_status(get_queried_object_id())','abhsp_detail_public_vehicle','abhsc_public_product','abhe_row','abh_nutzi_homepage','is_post_type_archive','abhsp_vehicle_detail_extensions','aria-current','system_product','add_query_arg(\'vehicle\''])assert.ok(php.includes(check),check);
+assert.ok(!/update_post_meta|wp_insert_post|update_option|wp_remote_|\$_POST/.test(php));
+const js=fs.readFileSync('abh-solutions-platform/assets/unified-platform.js','utf8');
+assert.ok(!/localStorage\.(setItem|removeItem)|fetch\(|\.submit\(/.test(js));
+const css=fs.readFileSync('abh-solutions-platform/assets/unified-platform.css','utf8');
+assert.match(css,/max-width:540px/);assert.match(css,/min-height:44px/);assert.match(css,/focus-visible/);
+console.log('PASS unified navigation, data boundaries, draft, responsive contracts');
