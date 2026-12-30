@@ -93,7 +93,7 @@ add_filter('the_content',function($content){
 function abhf_local_path($url) {
     if(!is_string($url)||$url===''||strpos($url,'//')===0)return '';
     $parts=wp_parse_url($url);$home=wp_parse_url(home_url('/'));
-    if(!$parts||isset($parts['query'],$parts['fragment'])||isset($parts['query'])||isset($parts['fragment'])||isset($parts['user'])||isset($parts['pass']))return '';
+    if(!$parts||isset($parts['query'])||isset($parts['fragment'])||isset($parts['user'])||isset($parts['pass']))return '';
     if(isset($parts['host']) && (strtolower($parts['host'])!==strtolower($home['host'])||($parts['scheme']??'')!==$home['scheme']||($parts['port']??null)!==($home['port']??null)))return '';
     if(isset($parts['scheme'])&&!isset($parts['host']))return '';
     return '/'.trim($parts['path']??'','/').'/';
@@ -124,10 +124,26 @@ add_filter('option_abhsa_settings',function($v){
     }
     return $v;
 });
-add_filter('wp_nav_menu_items',function($items,$args){
+// Keep the existing desktop header on one row; add NUTZI to its advisory submenu.
+add_filter('wp_nav_menu_objects',function($items,$args){
     if(!abhu_route_kind()||!in_array($args->theme_location??'',['primary','mobile','mobile_nav'],true)||!function_exists('abhsa_homepage'))return $items;
-    $url=home_url('/#nutzi');if(strpos($items,esc_url($url))!==false)return $items;
-    return $items.'<li class="menu-item abhf-menu-nutzi"><a href="'.esc_url($url).'"'.(is_front_page()?'':' data-abhu-nutzi data-abhu-prompt=""').'>NUTZI</a></li>';
+    $url=home_url('/#nutzi');$wizard=abhf_public_page('sales-wizard');$parent=null;$example=null;
+    foreach($items as $item){if($item->url===$url)return $items;if($wizard&&untrailingslashit($item->url)===untrailingslashit($wizard))$parent=$item;}
+    if(!$parent)return $items;
+    foreach($items as $item)if((int)$item->menu_item_parent===(int)$parent->ID){$example=$item;break;}
+    if(!$example)$example=$parent;
+    $item=clone $example;
+    $item->ID=-91801;$item->db_id=-91801;$item->menu_item_parent=(string)$parent->ID;
+    $item->object_id=0;$item->object='custom';$item->type='custom';$item->type_label='Individueller Link';
+    $item->title='NUTZI – Fachassistent';$item->post_title=$item->title;$item->url=$url;
+    $item->target='';$item->attr_title='';$item->description='';$item->xfn='';
+    $item->classes=['menu-item','menu-item-type-custom','abhf-menu-nutzi'];
+    $item->current=false;$item->current_item_ancestor=false;$item->current_item_parent=false;
+    $items[]=$item;return $items;
+},30,2);
+add_filter('nav_menu_link_attributes',function($atts,$item){
+    if((int)$item->ID===-91801&&!is_front_page()){$atts['data-abhu-nutzi']='true';$atts['data-abhu-prompt']='';}
+    return $atts;
 },30,2);
 add_action('flatsome_footer',function(){
     if(!abhu_route_kind())return;
@@ -140,7 +156,7 @@ add_action('flatsome_footer',function(){
 add_filter('body_class',function($classes){if(abhu_route_kind())$classes[]='abhf-public';return $classes;});
 add_action('wp_enqueue_scripts',function(){
     if(!abhu_route_kind())return;
-    wp_enqueue_style('abhf-website',ABHSP_URL.'assets/final-website.css',['abhu-platform'],ABHSP_VERSION);
+    wp_enqueue_style('abhf-website',ABHSP_URL.'assets/final-website.css',['abhu-platform'],ABHSP_VERSION.'-1');
     wp_enqueue_script('abhf-website',ABHSP_URL.'assets/final-website.js',['abhu-platform'],ABHSP_VERSION,true);
     if(in_array(abhf_page_path(),abhf_landing_paths(),true)){wp_enqueue_style('abhsp-platform');wp_enqueue_script('abhsp-platform');}
 },30);
