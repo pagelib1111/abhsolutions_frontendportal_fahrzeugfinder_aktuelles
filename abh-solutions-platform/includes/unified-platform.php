@@ -7,12 +7,13 @@ function abhu_route_kind() {
     if (is_singular() && get_post_status(get_queried_object_id()) !== 'publish') return '';
     if (is_front_page()) return 'home';
     if (is_singular('abh_vehicle')) return 'vehicle';
-    if (is_post_type_archive('abh_vehicle') || is_page(['fahrzeugfinder','produkte','fahrzeugloesungen','aufbauloesungen','zubehoer','angebot-des-monats','aufbauhersteller'])) return 'finder';
+    if (is_post_type_archive('abh_vehicle') || is_page(['fahrzeugfinder','produkte','fahrzeugloesungen','aufbauloesungen','zubehoer','angebot-des-monats','aufbauhersteller','abh-fahrzeuge'])) return 'finder';
     if (is_page('sales-wizard')) return 'wizard';
     if (is_page('sales-cockpit')) return 'cockpit';
     if (is_page('systempartner-center')) return 'systems';
-    if (is_page('profitraining')) return 'events';
-    if (is_page('aktuelles') || is_singular('abh_update')) return 'news';
+    if (is_page('kontakt')) return 'contact';
+    if (is_page(['profitraining','anmeldung'])) return 'events';
+    if (is_page(['aktuelles','hersteller-aktuelles']) || is_singular('abh_update')) return 'news';
     if (is_page()) {
         $ancestors = get_post_ancestors(get_queried_object_id());
         foreach (['profitraining'=>'events','produkte'=>'finder','aktuelles'=>'news'] as $slug=>$kind) {
@@ -40,7 +41,7 @@ function abhu_context_actions($kind, $routes) {
         'wizard'=>['finder','systems','events'],'finder'=>['wizard','systems','events'],
         'vehicle'=>['wizard','systems','finder'],'systems'=>['wizard','finder','academy'],
         'events'=>['wizard','coach','finder'],'news'=>['finder','events','cockpit'],
-        'cockpit'=>['wizard','finder','systems']
+        'cockpit'=>['wizard','finder','systems'],'contact'=>['finder','events']
     ];
     $out = [];
     foreach ($mapping[$kind] ?? [] as $key) if (isset($routes[$key])) $out[$key] = $routes[$key];
@@ -75,15 +76,16 @@ function abhu_nutzi_link($kind,$route) {
 function abhu_navigation($kind) {
     $routes=abhu_routes(); if (!$routes || !$kind) return '';
     $current=$kind==='vehicle'?'finder':$kind;
-    $keys=['cockpit','wizard','finder','systems','nutzi','events','news'];
+    $keys=$kind==='home'?['news']:['cockpit','wizard','finder','systems','nutzi','events','news'];
     ob_start(); ?>
     <section class="abhu abhu-nav" data-abhu aria-label="ABH-Verkaufswerkzeuge">
+      <?php if($kind!=='home'): ?><details class="abhu-menu" data-abhf-menu open><summary>Alle ABH-Werkzeuge</summary><?php endif; ?>
       <nav class="abhu-tabs" aria-label="ABH-Werkzeuge">
         <?php foreach($keys as $key): if(!isset($routes[$key]))continue; ?>
           <a href="<?php echo esc_url($routes[$key]['url']); ?>"<?php if($key===$current)echo ' aria-current="location"'; ?>><?php echo esc_html($routes[$key]['title']); ?></a>
         <?php endforeach; ?>
         <?php if(isset($routes['search'])): ?><a href="<?php echo esc_url($routes['search']['url']); ?>">Plattformsuche</a><?php endif; ?>
-      </nav>
+      </nav><?php if($kind!=='home'): ?></details><?php endif; ?>
       <?php if($kind==='home'): ?>
         <div class="abhu-home"><h2>Ihre ABH-Werkzeuge</h2><div class="abhu-grid">
         <?php foreach(['wizard','finder','systems','nutzi','events','cockpit'] as $key): if(!isset($routes[$key]))continue; $m=$routes[$key]; ?>
