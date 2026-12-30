@@ -6,7 +6,7 @@ const {pdfBytes}=require('../abh-solutions-platform/assets/guided-sales.js');
 const root='abh-solutions-platform/';
 const read=f=>fs.readFileSync(root+f,'utf8');
 test('Beta 3 version and admin-only manual acceptance checklist',()=>{
- assert.match(read('abh-solutions-platform.php'),/Version: 0\.9\.16-(?:beta\.3|rc\.1)/);
+ assert.match(read('abh-solutions-platform.php'),/Version: 0\.9\.(?:16-(?:beta\.3|rc\.1)|17)/);
  const p=read('includes/ux-acceptance.php');assert.match(p,/current_user_can\('manage_options'\)/);assert.match(p,/Abnahme offen/);assert.doesNotMatch(p,/update_option\(|wp_insert_post\(|wp_remote_|\$_POST/);
 });
 test('cockpit section links point to actual unique targets',()=>{
