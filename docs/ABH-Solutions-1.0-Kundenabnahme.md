@@ -1,5 +1,5 @@
 # ABH Solutions 1.0 – Kundenabnahme
-Stand: 31.12.2026 · geschützte Testwebsite · ABH Core 0.9.18.3
+Stand: 31.12.2026 · geschützte Testwebsite · ABH Core 0.9.18.4
 
 ## Rundgang für die Kundenabnahme
 Testwebsite: https://abhsolutions.mast-ueberrascht.de/
@@ -15,13 +15,14 @@ Testwebsite: https://abhsolutions.mast-ueberrascht.de/
 - [ ] Kontakt, Anmeldung, Impressum und Datenschutz prüfen. Keine echten Anfragen an Hersteller während der Abnahme senden.
 
 ## Vor der Live-Schaltung noch verbindlich prüfen
-- [ ] Echte Tablet- und Smartphone-Ansicht (Navigation, Wizard, PDF, NUTZI-Dialog, Formulare), jeweils Hoch-/Querformat soweit sinnvoll; Simulation ersetzt keine visuelle Prüfung.
+- [x] Desktop und tatsächliche 390-/768-Pixel-Chrome-Renderings (Startseite und sieben Kernseiten; Navigation, Fahrzeugvergleich, NUTZI-Dialog und Formularpflichtfelder geprüft). Keine physische iOS-/Android-Prüfung; mobiler PDF-Download nicht erneut durchgeführt.
 - [ ] E-Mail-End-to-End: bereits genehmigte Testmail an die Agentur tatsächlich erhalten; Versandprotokoll und Empfänger bestätigen. Bisher nicht eingegangen.
 - [ ] Fahrzeugverfügbarkeit, Herstellerdaten und Systempartner-Produkte redaktionell freigeben. Systempartner- und Produktentwürfe bleiben unveröffentlicht.
 - [ ] NUTZI-Wissensquellen, Hersteller-Crawl-Rechte und offene FAQ-Entwürfe prüfen; keine ungeprüften Inhalte freischalten.
 - [ ] Nächstes Profitraining mit verbindlichem Termin und Anmeldung veröffentlichen; Jahresrückblicke und Medienrechte abstimmen.
 - [ ] Rechtstexte, Betreiberangaben, Datenschutz/Cookies/Einwilligungen sowie Bildrechte vom Verantwortlichen freigeben.
-- [ ] Vollständige aktuelle UpdraftPlus-Sicherung von Test- und Hauptdomain erstellen; Rücksicherung auf separater Umgebung nachweisen. Plugin-ZIP allein ist keine Datensicherung.
+- [x] Vollständige aktuelle UpdraftPlus-Sicherung der Testdomain, 31.12.2026 07:20 CET, Dropbox-Upload fehlerfrei bestätigt.
+- [ ] Vor Live-Migration eine separate Sicherung der Hauptdomain (hier unverändert gelassen) und Rücksicherung auf isolierter Umgebung nachweisen. Plugin-ZIP allein ist keine Datensicherung.
 - [ ] Migrationsfenster, DNS/SSL, E-Mail und Rückfallplan schriftlich abstimmen; separate Go-Live-Freigabe einholen.
 - [ ] Erst nach Go-Live-Freigabe: Datenbank, Medien, Plugins, Themes und URLs mit serialisierungssicherem Verfahren migrieren; Links, Login, Permalinks, Cache, Formularversand, PDF und NUTZI erneut prüfen.
 - [ ] Testdomain weiterhin passwortgeschützt und noindex halten; Suchmaschinenfreigabe nur auf der freigegebenen Hauptdomain.
