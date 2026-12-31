@@ -111,6 +111,12 @@ add_filter('do_shortcode_tag',function($output,$tag){
         $old=$p->get_attribute('href');
         $new=abhf_canonical_link($old);
         if(is_string($old)&&$new!==$old)$p->set_attribute('href',$new);
+        // Flatsome banner overlays are otherwise unnamed keyboard/screen-reader links.
+        if(is_front_page()&&$tag==='ux_banner'&&preg_match('/(?:^|\s)fill(?:\s|$)/',(string)$p->get_attribute('class'))&&!$p->get_attribute('aria-label')&&!$p->get_attribute('aria-labelledby')){
+            $labels=['/profitraining/'=>'Zum Profitraining','/produkte/fahrzeugloesungen/'=>'Zu den Fahrzeuglösungen'];
+            $path=abhf_local_path($new);
+            if(isset($labels[$path]))$p->set_attribute('aria-label',$labels[$path]);
+        }
     }
     return $p->get_updated_html();
 },20,2);
