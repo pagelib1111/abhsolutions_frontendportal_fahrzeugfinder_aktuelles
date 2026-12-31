@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const p=fs.readFileSync('abh-solutions-platform/includes/final-website.php','utf8');
+const css=fs.readFileSync('abh-solutions-platform/assets/final-website.css','utf8');
+assert.ok(p.includes("is_front_page()&&$tag==='ux_banner'"));
+assert.ok(p.includes("!$p->get_attribute('aria-label')&&!$p->get_attribute('aria-labelledby')"));
+assert.ok(p.includes("'/profitraining/'=>'Zum Profitraining','/produkte/fahrzeugloesungen/'=>'Zu den Fahrzeuglösungen'"));
+assert.ok(p.includes("if(isset($labels[$path]))$p->set_attribute('aria-label',$labels[$path])"));
+assert.match(css,/\.banner-layers>a\.fill\[aria-label\]:focus-visible\{outline:3px solid #fff;/);
+console.log('PASS scoped start-page banner accessibility and visible keyboard focus contract');
