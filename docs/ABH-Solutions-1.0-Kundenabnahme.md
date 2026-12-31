@@ -17,7 +17,7 @@ Testwebsite: https://abhsolutions.mast-ueberrascht.de/
 ## Vor der Live-Schaltung noch verbindlich prüfen
 - [x] Desktop und tatsächliche 390-/768-Pixel-Chrome-Renderings (Startseite und sieben Kernseiten; Navigation, Fahrzeugvergleich, NUTZI-Dialog und Formularpflichtfelder geprüft). Keine physische iOS-/Android-Prüfung; mobiler PDF-Download nicht erneut durchgeführt.
 - [x] SMTP-Grundtest: tatsächlichen Eingang der genehmigten Testmail an die Agentur bestätigt (31.12.2026).
-- [ ] ABH-Serienversand: 11/11 Mail-Aufrufe akzeptiert, in Novamira zur manuellen Freigabe zurückgehalten; Postfacheingang noch zu bestätigen. Fahrzeugfinder/NUTZI native Vorlagen, fünf Profitraining-Mails mit bereinigten Testdatensätzen, zwei Partnerportal-Muster; keine echten Partner-Geschäftsprozesse ausgelöst. Details: [Versandabnahme](../release-notes/1.0-final-email-acceptance.md).
+- [x] ABH-Serienversand: 11/11 Mail-Aufrufe akzeptiert und nach manueller Novamira-Freigabe vom SMTP-Zähler als versendet erfasst; Postfacheingang der Testmails durch Martin bestätigt, keine unabhängige Einzelzählung. Fahrzeugfinder/NUTZI native Vorlagen, fünf Profitraining-Mails mit bereinigten Testdatensätzen, zwei Partnerportal-Muster; keine echten Partner-Geschäftsprozesse ausgelöst. Details: [Versandabnahme](../release-notes/1.0-final-email-acceptance.md).
 - [ ] Fahrzeugverfügbarkeit, Herstellerdaten und Systempartner-Produkte redaktionell freigeben. Systempartner- und Produktentwürfe bleiben unveröffentlicht.
 - [ ] NUTZI-Wissensquellen, Hersteller-Crawl-Rechte und offene FAQ-Entwürfe prüfen; keine ungeprüften Inhalte freischalten.
 - [ ] Nächstes Profitraining mit verbindlichem Termin und Anmeldung veröffentlichen; Jahresrückblicke und Medienrechte abstimmen.
