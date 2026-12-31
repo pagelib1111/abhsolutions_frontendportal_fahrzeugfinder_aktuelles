@@ -71,3 +71,12 @@
  .abhcx-service-actions>*{max-width:100%;white-space:normal;overflow-wrap:anywhere}
  .abhcx-table-wrap{touch-action:pan-x pan-y}
 }
+
+/* 0.9.18.4 | Keep the vehicle dock above NUTZI at responsive widths. */
+@media (max-width:1024px){
+ .abhcx-dock{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ body:has(.abhcx-dock:not([hidden])) #wrapper{padding-bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:600px){
+ body:has(.abhcx-dock:not([hidden])) .abhsp-sales-detail .abhsp-mobile-contact{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+}
