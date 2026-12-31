@@ -30,3 +30,6 @@
 @media(max-width:850px){.abhf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.abhu-menu[open]>summary{display:list-item}.abhu-menu .abhu-tabs{padding:4px 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.abhu-menu:not([open]) .abhu-tabs{display:none}.abhu-next{gap:4px}.abhu-next a{flex:1 1 43%;justify-content:center;text-align:center}.abhu-next strong{flex-basis:100%}.abhu-next .abhu-ask{flex-basis:100%}.abhu-resume a{padding-left:0}.abhf-public #nutzi,.abhf-public #abh-ecosystem,.abhf-public #fahrzeuganfrage,.abhf-public #abhcp-current{scroll-margin-top:85px}}
 @media(max-width:540px){.abhf-landing,.abhf-footer>div{width:calc(100% - 20px)}.abhf-grid{grid-template-columns:minmax(0,1fr);gap:10px}.abhf-card{padding:16px}.abhf-hero{padding:20px 16px}.abhf-actions>*{width:100%}.abhf-footer>div{column-gap:12px}.abhf-footer strong{flex-basis:100%}.abhf-footer a{font-size:.9rem}.abhu-home{padding-top:8px}}
+
+/* Visible keyboard focus for the named start-page banner overlay links. */
+body.abhf-public .banner-layers>a.fill[aria-label]:focus-visible{outline:3px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 6px #005eab}
