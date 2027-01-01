@@ -15,7 +15,7 @@ Testwebsite: https://abhsolutions.mast-ueberrascht.de/
 - [ ] Kontakt, Anmeldung, Impressum und Datenschutz prüfen. Keine echten Anfragen an Hersteller während der Abnahme senden.
 
 ## Vor der Live-Schaltung noch verbindlich prüfen
-- [x] Desktop und tatsächliche 390-/768-Pixel-Chrome-Renderings (Startseite und sieben Kernseiten; Navigation, Fahrzeugvergleich, NUTZI-Dialog und Formularpflichtfelder geprüft). Keine physische iOS-/Android-Prüfung; mobiler PDF-Download nicht erneut durchgeführt.
+- [x] Desktop und tatsächliche 390-/768-Pixel-Chrome-Renderings (Startseite und sieben Kernseiten; Navigation, Fahrzeugvergleich, NUTZI-Dialog und Formularpflichtfelder geprüft). Keine physische iOS-/Android-Prüfung; mobiler Fahrzeug-PDF-Download am 01.01.2027 erfolgreich wiederholt. Wizard und Cockpit melden Download gestartet, unabhängiger Dateinachweis offen.
 - [x] SMTP-Grundtest: tatsächlichen Eingang der genehmigten Testmail an die Agentur bestätigt (31.12.2026).
 - [x] ABH-Serienversand: 11/11 Mail-Aufrufe akzeptiert und nach manueller Novamira-Freigabe vom SMTP-Zähler als versendet erfasst; Postfacheingang der Testmails durch Martin bestätigt, keine unabhängige Einzelzählung. Fahrzeugfinder/NUTZI native Vorlagen, fünf Profitraining-Mails mit bereinigten Testdatensätzen, zwei Partnerportal-Muster; keine echten Partner-Geschäftsprozesse ausgelöst. Details: [Versandabnahme](../release-notes/1.0-final-email-acceptance.md).
 - [ ] Fahrzeugverfügbarkeit, Herstellerdaten und Systempartner-Produkte redaktionell freigeben. Systempartner- und Produktentwürfe bleiben unveröffentlicht.
@@ -23,6 +23,7 @@ Testwebsite: https://abhsolutions.mast-ueberrascht.de/
 - [ ] Nächstes Profitraining mit verbindlichem Termin und Anmeldung veröffentlichen; Jahresrückblicke und Medienrechte abstimmen.
 - [ ] Rechtstexte, Betreiberangaben, Datenschutz/Cookies/Einwilligungen sowie Bildrechte vom Verantwortlichen freigeben.
 - [x] Vollständige aktuelle UpdraftPlus-Sicherung der Testdomain, 31.12.2026 07:20 CET, Dropbox-Upload fehlerfrei bestätigt (vor SMTP-Neukonfiguration; aktuelle Sicherung vor Migration erstellen).
+- [x] Isolierte Entpackprüfung der Core- und NUTZI-Installationsarchive (01.01.2027); kein vollständiger Datenbank-/Medien-Restore. [PDF- und Restore-Protokoll](../release-notes/1.0-final-pdf-restore-check.md).
 - [ ] Vor Live-Migration eine separate Sicherung der Hauptdomain (hier unverändert gelassen) und Rücksicherung auf isolierter Umgebung nachweisen. Plugin-ZIP allein ist keine Datensicherung.
 - [ ] Migrationsfenster, DNS/SSL, E-Mail und Rückfallplan schriftlich abstimmen; separate Go-Live-Freigabe einholen.
 - [ ] Erst nach Go-Live-Freigabe: Datenbank, Medien, Plugins, Themes und URLs mit serialisierungssicherem Verfahren migrieren; Links, Login, Permalinks, Cache, Formularversand, PDF und NUTZI erneut prüfen.
