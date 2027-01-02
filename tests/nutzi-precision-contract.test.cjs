@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const p=fs.readFileSync('abh-solution-assist/includes/answer-precision.php','utf8'),k=fs.readFileSync('abh-solution-assist/includes/knowledge-engine.php','utf8'),w=fs.readFileSync('abh-solution-assist/includes/web-knowledge.php','utf8'),m=fs.readFileSync('abh-solution-assist/abh-solution-assist.php','utf8');
+assert.match(m,/Version: 0\.9\.4/);
+assert.match(k,/abhn091_precision\(\$q,\$o,\$memory\)/);
+assert.ok(k.indexOf('abhn091_precision(')<k.indexOf('// Exact titles'));
+assert.match(k,/abhn091_product_intent\(\$n\)/);
+assert.match(k,/isset\(\$index\[\$n\]\)&&\$index\[\$n\]\['url'\]/);
+assert.match(p,/nicht automatisch/);assert.match(p,/Montageständer/);assert.match(p,/GDP-Konformität/);assert.match(p,/Reichweitenreserve/);
+assert.doesNotMatch(p,/wp_remote_|wp_insert_post|update_option|wp_mail|eval\(/);
+assert.match(m,/empty\(\$local\['precision_answer'\]\)/);
+assert.match(w,/abhn_web_document_fresh\(\$p->ID\)/);
+assert.match(w,/180\*86400/);
+assert.match(w,/get_post_status\(\$same\[0\]\)==='publish'/);
+console.log('PASS 0.9.1 precision intent, sourced safeguards, catalogue priority, stale web excerpts, no external AI for precision');

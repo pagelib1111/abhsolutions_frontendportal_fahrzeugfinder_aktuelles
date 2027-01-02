@@ -101,6 +101,8 @@ function abhf_local_path($url) {
 function abhf_canonical_link($url) {
     $map=['/fahrzeugloesungen/'=>'produkte/fahrzeugloesungen','/aufbauloesungen/'=>'produkte/aufbauloesungen','/zubehoer/'=>'produkte/zubehoer','/angebot-des-monats/'=>'produkte/angebot-des-monats'];
     $path=abhf_local_path($url);
+    if($path==='/abh-fahrzeuge/')return abhsp_finder_archive_url()?:$url;
+    if($path==='/hersteller-aktuelles/')return abhf_public_page('aktuelles')?:$url;
     return isset($map[$path])?(abhf_public_page($map[$path])?:$url):$url;
 }
 // Correct only exact legacy internal URLs in the rendered builder, not the saved page.
@@ -133,6 +135,7 @@ add_filter('option_abhsa_settings',function($v){
 // Keep the existing desktop header on one row; add NUTZI to its advisory submenu.
 add_filter('wp_nav_menu_objects',function($items,$args){
     if(!abhu_route_kind()||!in_array($args->theme_location??'',['primary','mobile','mobile_nav'],true)||!function_exists('abhsa_homepage'))return $items;
+    foreach($items as $item){$item->url=abhf_canonical_link($item->url);}
     $url=home_url('/#nutzi');$wizard=abhf_public_page('sales-wizard');$parent=null;$example=null;
     foreach($items as $item){if($item->url===$url)return $items;if($wizard&&untrailingslashit($item->url)===untrailingslashit($wizard))$parent=$item;}
     if(!$parent)return $items;

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const p=fs.readFileSync('abh-solution-assist/includes/knowledge-engine.php','utf8'),main=fs.readFileSync('abh-solution-assist/abh-solution-assist.php','utf8'),js=fs.readFileSync('abh-solution-assist/assets/assist.js','utf8');
+assert.match(main,/Version: 0\.9\.4/);
+assert.match(main,/abhn090_answer\(\$q,\$o,\$context,\$profile,\$memory,\$prev\)/);
+assert.match(p,/'post_status'=>'publish','has_password'=>false/);
+assert.match(p,/\$p->post_password!==''/);
+assert.match(p,/_abhn_editorial_source_check/);
+assert.match(p,/_abhn_review_status/);
+assert.match(p,/\$coverage<\.58/);
+assert.match(p,/abhn_conversation_result\(\$p\['use'\],\$p\['need'\],\$p\['payload'\],\$p\['timing'\],\$p\['detail'\]\)/);
+assert.match(p,/abhn_web_answer\(\$q\)/);
+assert.doesNotMatch(p,/wp_remote_|wp_insert_post|update_option|wp_mail|eval\(/);
+assert.match(js,/knowledge_context/);
+assert.match(js,/latestKnowledge='';draft/);
+console.log('PASS knowledge engine: published-only FAQ, reviewed references, local ranking, contextual catalogue, allowlisted memory, reset, no writes/outbound');

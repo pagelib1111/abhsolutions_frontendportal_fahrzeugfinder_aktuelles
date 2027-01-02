@@ -1,0 +1,26 @@
+/* ABH 1.0.1 – scoped styles, no global theme reset. */
+.abhvp-title{font-size:clamp(25px,3vw,36px);line-height:1.18;letter-spacing:-.02em;margin:0 0 12px;color:#14233f;overflow-wrap:anywhere}
+.abhgs .abhgs-header .abhvp-title,.abhpt .abhpt-hero .abhvp-title{color:#fff;font-size:clamp(24px,3vw,34px);line-height:1.15}
+.abhsc .abhvp-title{color:inherit;font-size:clamp(25px,3vw,34px)}
+.abhsp-login .abhvp-title{font-size:clamp(24px,3vw,32px)}
+.abhsp-news-heading .abhvp-title,.abhsp-finder-heading .abhvp-title{font-size:clamp(26px,3.8vw,40px)}
+.abhgs-phase-select{display:none}
+.abhvp-disclosure>summary{cursor:pointer;color:#14233f;font-size:17px;font-weight:700;line-height:1.4;padding:8px 0;min-height:44px}
+.abhvp-news-disclosure{background:#fff;border:1px solid #dce4ed;border-radius:8px;padding:12px 16px}
+.abhvp-disclosure[open]>summary{margin-bottom:10px}
+.abhvp-disclosure>summary:focus-visible,.abhgs-phase-select select:focus-visible{outline:2px solid #005eab;outline-offset:3px}
+.abhf-public .abhf-landing .abhf-card,.abhcp .abhcp-panel,.abhu .abhu-card{border-radius:8px}
+.abhf-public .abhf-landing :is(input,select,textarea),.abhcp :is(input,select,textarea),.abhgs :is(input,select,textarea){max-width:100%;min-width:0}
+.abhf-public :is(.abhf-button,.abhcp-button,.abhgs-primary,.abhsc-btn,.abhpt-btn):focus-visible{outline:2px solid #005eab;outline-offset:3px}
+@media(max-width:700px){
+  .abhgs .abhgs-nav{display:block;width:100%;overflow:visible;scroll-snap-type:none;padding:0;margin:0}
+  .abhgs-nav>.abhgs-step{display:none}
+  .abhgs .abhgs-phase-select{display:block;font-size:14px;font-weight:700;color:#14233f;margin:0}
+  .abhgs .abhgs-phase-select select{display:block;width:100%;min-height:44px;margin:5px 0 0;font-size:16px;background:#fff;color:#14233f;border:1px solid #aebed0;border-radius:6px;padding:6px 10px}
+  .abhcp .abhcp-panel{padding:16px}
+  .abhcp .abhcp-section-nav{gap:6px}
+  .home .abhu .abhu-card{padding:12px;gap:4px}
+  .home .abhu .abhu-grid{gap:8px}
+  .home .abh-business-worlds,.home .abh-vehicle-finder,.home .abh-news-section,.home .abh-partner-section{padding-top:22px!important;padding-bottom:22px!important}
+  .abhf-public .abhf-landing .abhf-grid{gap:10px}
+}

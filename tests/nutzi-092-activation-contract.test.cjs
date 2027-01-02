@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const p=fs.readFileSync('abh-solution-assist/abh-solution-assist.php','utf8');
+const c=fs.readFileSync('abh-solution-assist/assets/assist.css','utf8');
+const j=fs.readFileSync('abh-solution-assist/assets/assist.js','utf8');
+assert.match(p,/Version: 0\.9\.4/);
+assert.match(p, /class="abhsa-knowledge-header"[\s\S]*?class="abhsa-modal-close"[\s\S]*?<\/div>\s*<div class="abhsa-knowledge-scroll"/);
+assert.match(c,/\.abhsa dialog\.abhsa-knowledge\[open\]\s*\{[^}]*flex-direction:column;[^}]*overflow:hidden/);
+assert.match(c,/\.abhsa-knowledge-scroll\s*\{[^}]*min-height:0;[^}]*overflow-y:auto/);
+assert.match(c,/\.abhsa \.abhsa-knowledge-header \.abhsa-modal-close\s*\{[^}]*position:static;[^}]*44px/);
+assert.match(c,/100dvh - 16px - env\(safe-area-inset-top,0px\)/);
+assert.match(j,/querySelector\('\.abhsa-knowledge-intro'\)\.before\(avatar\)/);
+assert.match(j,/knowledge\.querySelector\('\.abhsa-modal-close'\)\.addEventListener\('click', \(\) => knowledge\.close\(\)\)/);
+console.log('PASS dialog structure, fixed close, independent scroll, mobile safe-area and existing close action');

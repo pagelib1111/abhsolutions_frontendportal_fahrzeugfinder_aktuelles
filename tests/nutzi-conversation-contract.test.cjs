@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const php=fs.readFileSync('abh-solution-assist/abh-solution-assist.php','utf8'),guide=fs.readFileSync('abh-solution-assist/includes/conversation.php','utf8'),js=fs.readFileSync('abh-solution-assist/assets/assist.js','utf8'),css=fs.readFileSync('abh-solution-assist/assets/assist.css','utf8');
+assert.match(php,/Version: 0\.9\.4/);
+assert.match(php,/check_ajax_referer\('abhsa_assist'/);
+assert.match(php,/abhn_conversation_result\(\$use,\$need,\$payload,\$timing,\$detail\)/);
+assert.match(guide,/!isset\(\$choices\[\$use\]\)\|\|!isset\(\$needs\[\$need\]\)/);
+assert.match(guide,/post_status'=>'publish'/);
+assert.match(guide,/abhn_rows\(\)/);
+assert.match(guide,/keine Eignungsprüfung/);
+assert.match(guide,/Sales Wizard starten/);
+assert.doesNotMatch(guide,/wp_insert_post|update_option|wp_remote_|wp_mail/);
+assert.match(js,/window\.confirm\('Die Spracheingabe/);
+assert.match(js,/localService&&\/\^de/);
+assert.match(js,/guided_use/);assert.match(js,/guided_need/);
+assert.match(js,/result\.suggestions/);
+assert.match(css,/prefers-reduced-motion/);
+assert.ok(fs.statSync('abh-solution-assist/assets/nutzi-mascot.webp').size<50000);
+console.log('PASS conversation contract: allowlisted guide, published catalogue, no persistence, speech opt-in/local voice, reduced motion');

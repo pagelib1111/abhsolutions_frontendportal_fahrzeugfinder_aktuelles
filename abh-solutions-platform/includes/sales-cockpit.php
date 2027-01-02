@@ -114,10 +114,10 @@ function abhcp_render(){
         </section>
         <aside class="abhcp-side">
           <section class="abhcp-panel"><h2>Werkzeugfavoriten</h2><p>Markieren Sie Ihre häufig genutzten Werkzeuge mit einem Stern.</p><ul data-abhcp-pins class="abhcp-pin-list"></ul><p data-abhcp-empty>Noch keine Favoriten ausgewählt.</p></section>
-          <section class="abhcp-panel abhcp-event"><h2>Nächstes Profitraining</h2>
+          <details class="abhcp-panel abhcp-event abhvp-disclosure"><summary>Nächstes Profitraining</summary>
           <?php if($event): ?><p class="abhcp-date"><?php echo esc_html($event['date']); ?></p><h3><?php echo esc_html($event['title']); ?></h3><p><?php echo esc_html($event['venue']); ?></p><p><?php echo esc_html($event['register']); ?></p><a class="abhcp-button" href="<?php echo esc_url($event['link']); ?>">Veranstaltung ansehen</a>
-          <?php else: ?><p>Derzeit ist kein kommender Termin veröffentlicht.</p><?php if(isset($m['events'])): ?><a href="<?php echo esc_url($m['events'][3]); ?>">Profitraining öffnen &rarr;</a><?php endif; endif; ?></section>
-          <?php if(function_exists('abhnc_cockpit_news'))echo abhnc_cockpit_news(); ?>
+          <?php else: ?><p>Derzeit ist kein kommender Termin veröffentlicht.</p><?php if(isset($m['events'])): ?><a href="<?php echo esc_url($m['events'][3]); ?>">Profitraining öffnen &rarr;</a><?php endif; endif; ?></details>
+          <?php if(function_exists('abhnc_cockpit_news'))echo '<details class="abhvp-news-disclosure abhvp-disclosure"><summary>Weitere Nachrichten</summary>'.abhnc_cockpit_news().'</details>'; ?>
         </aside>
       </div>
       <div class="abhcp-workspace">

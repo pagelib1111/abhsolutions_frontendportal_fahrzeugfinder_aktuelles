@@ -154,3 +154,164 @@ body > .abhsa .abhsa-launch, body > .abhsa .abhsa-panel, body > .abhsa .abhsa-mo
 .abhsa-context small{display:block;color:#546575;font-weight:400}.abhsa-answer-links a{max-width:100%;overflow-wrap:anywhere}.abhsa-knowledge .abhsa-answer-text{overflow-wrap:anywhere}
 
 .abhsa-followup[hidden]{display:none!important}.abhsa-followup-reset{font:inherit;text-decoration:underline;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+
+/* 0.8 – NUTZI conversation-first, scoped to existing ABH homepage shortcode. */
+.abhsa-home{margin-top:-45px;padding:24px 28px 14px;border:1px solid #d5e5f0;border-top:4px solid var(--abhsa-home-blue);background:linear-gradient(125deg,#f3f8fc 0%,#fff 54%);border-radius:14px}
+.abhsa-home-top{grid-template-columns:1.05fr 1fr;gap:24px}
+.abhsa-nutzi-intro{display:flex;align-items:center;gap:16px;min-width:0}
+.abhsa-nutzi-avatar{display:grid;place-items:center;flex:0 0 64px;height:64px;border-radius:20px;background:#0a2139;box-shadow:0 5px 16px #0a213926}
+.abhsa-nutzi-avatar svg{width:36px;height:36px;color:white}
+.abhsa-home h2{font-size:clamp(23px,3vw,34px);letter-spacing:-.02em}
+.abhsa-nutzi-intro p{margin:5px 0 0;color:#43566a;font-size:15px;line-height:1.5}
+.abhsa-nutzi-prompts{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+.abhsa-home .abhsa-nutzi-prompts button,.abhsa-home .abhsa-home-reset,.abhsa .abhsa-more-tools{margin:0;padding:7px 12px;min-height:36px;line-height:1.3;font-size:13px;font-weight:650;text-transform:none;letter-spacing:normal;white-space:normal;background:white;color:#174e79;border:1px solid #cbdceb;border-radius:8px;box-shadow:none}
+.abhsa-home .abhsa-nutzi-prompts button:hover,.abhsa .abhsa-more-tools:hover{border-color:var(--abhsa-home-blue);background:#e8f2fa}
+.abhsa-home .abhsa-home-form{margin-top:18px;border:1px solid #b8d2e7;border-radius:10px;padding:6px;min-height:58px;background:white}
+.abhsa-home .abhsa-home-form input{font-size:16px;height:46px}
+.abhsa-home .abhsa-home-form button{min-height:46px;flex-basis:50px;border-radius:8px}
+.abhsa-nutzi-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px;margin:9px 0 0;font-size:12px;color:#516477}
+.abhsa-nutzi-meta label{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:500;color:inherit}
+.abhsa-nutzi-meta input{margin:0}
+.abhsa-home .abhsa-home-reset{margin-left:auto;min-height:30px;font-size:12px;padding:4px 8px}
+.abhsa-nutzi-conversation{display:flex;flex-direction:column;gap:10px;max-height:min(480px,50vh);overflow-y:auto;overscroll-behavior:contain;margin:18px 0 0;padding:12px;background:#edf4fa;border-radius:10px}
+.abhsa-home [hidden],.abhsa-dialog-history:empty{display:none!important}
+.abhsa-nutzi-message{max-width:92%;padding:12px 15px;border-radius:11px;overflow-wrap:anywhere;white-space:pre-line;font-size:14px;line-height:1.55}
+.abhsa-nutzi-message strong{display:block;font-size:12px;margin-bottom:3px}
+.abhsa-nutzi-message p{margin:0;white-space:pre-line}
+.abhsa-nutzi-user{align-self:flex-end;background:#0a2139;color:white}
+.abhsa-nutzi-assistant{align-self:flex-start;background:white;border:1px solid #d6e4ee;color:#0a2139}
+.abhsa-nutzi-references{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.abhsa-nutzi-references a,.abhsa-nutzi-references span{font-size:12px;padding:5px 8px;background:#f0f6fb;border:1px solid #d0e0ec;border-radius:5px;color:#164e78;text-decoration:underline}
+.abhsa .abhsa-launch small{display:block;font-size:11px;font-weight:500;line-height:1.1;color:white}
+.abhsa-panel-nutzi{padding:14px;margin-bottom:16px;background:#eaf3fa;border-radius:9px}
+.abhsa-panel-nutzi p{margin:4px 0 9px;font-size:13px}
+.abhsa .abhsa-panel-ask{background:var(--abhsa-blue);color:white;display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px;border:0;border-radius:7px}
+.abhsa-dialog-history{display:flex;flex-direction:column;gap:8px;margin:12px 0;max-height:200px;overflow:auto}
+.abhsa-dialog-history p{margin:0}
+.abhsa .abhsa-knowledge{width:min(650px,calc(100vw - 32px))}
+@media(max-width:849px){.abhsa-home-top{grid-template-columns:1fr;gap:14px}.abhsa-nutzi-prompts{justify-content:flex-start}}
+@media(max-width:549px){.abhsa-home{margin-top:-25px;padding:16px 13px 10px}.abhsa-nutzi-avatar{flex-basis:48px;height:48px;border-radius:12px}.abhsa-nutzi-avatar svg{width:28px;height:28px}.abhsa-nutzi-intro{gap:10px}.abhsa-nutzi-intro p{font-size:13px}.abhsa-nutzi-prompts{display:grid;grid-template-columns:1fr 1fr}.abhsa-home .abhsa-nutzi-prompts button{min-height:42px;font-size:12px}.abhsa-nutzi-message{max-width:97%}.abhsa-nutzi-meta span{flex-basis:100%}.abhsa-home .abhsa-home-reset{margin-left:0}}
+
+/* 0.8.0-beta.2 – mascot, guide, speech, responsive dialogue */
+.abhsa-home .abhsa-nutzi-avatar,.abhsa .abhsa-dialog-avatar{flex:0 0 96px;height:110px;background:transparent url("nutzi-mascot.webp") center/contain no-repeat;box-shadow:none;border-radius:0}
+.abhsa-home .abhsa-nutzi-avatar svg{display:none}
+.abhsa .abhsa-launch::before{content:"";width:48px;height:48px;display:block;flex:0 0 48px;background:white url("nutzi-mascot.webp") center/contain no-repeat;border-radius:50%}
+.abhsa .abhsa-launch>svg{display:none}
+.abhsa .abhsa-launch{padding:5px 16px 5px 7px;gap:8px;min-height:60px}
+.abhsa-dialog-avatar{width:72px;float:left;margin:0 10px 5px 0}
+.abhsa-nutzi-avatar[data-state=thinking],.abhsa-dialog-avatar[data-state=thinking]{animation:abhsa-thinking 1.6s ease-in-out infinite}
+.abhsa-nutzi-avatar[data-state=ready],.abhsa-dialog-avatar[data-state=ready]{animation:abhsa-welcome .45s ease-out}
+@keyframes abhsa-thinking{50%{transform:translateY(-3px)}}
+@keyframes abhsa-welcome{50%{transform:rotate(-5deg) translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.abhsa-nutzi-avatar,.abhsa-dialog-avatar{animation:none!important}}
+.abhsa-conversation-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}
+.abhsa-conversation-tools button,.abhsa-conversation-guide button,.abhsa-suggestions button{font:inherit;font-size:13px;font-weight:650;line-height:1.35;min-height:44px;padding:8px 12px;border:1px solid #b8d2e7;border-radius:8px;background:#fff;color:#164e78;margin:0;text-transform:none;white-space:normal;overflow-wrap:anywhere;letter-spacing:normal}
+.abhsa-conversation-tools button:hover,.abhsa-suggestions button:hover,.abhsa-conversation-guide button:hover{background:#e8f2fa}
+.abhsa-conversation-guide{padding:12px;background:#edf4fa;border-radius:10px;margin:12px 0}
+.abhsa-conversation-guide[hidden],.abhsa-suggestions:empty{display:none!important}
+.abhsa-conversation-guide p{margin:0 0 8px;font-size:14px}
+.abhsa-conversation-guide div,.abhsa-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.abhsa-speech-notice{font-size:12px;color:#516477;flex-basis:100%}
+.abhsa .abhsa-knowledge .abhsa-conversation-tools{clear:both}
+@media(max-width:549px){.abhsa-home .abhsa-nutzi-avatar{flex-basis:68px;height:82px}.abhsa-home .abhsa-nutzi-intro h2{font-size:clamp(20px,5.6vw,27px);line-height:1.15}.abhsa-home .abhsa-nutzi-prompts{grid-template-columns:repeat(2,minmax(0,1fr))}.abhsa-home .abhsa-nutzi-prompts button{min-height:44px;hyphens:auto;padding-inline:5px}.abhsa-home .abhsa-home-form input{min-width:0}.abhsa-home .abhsa-nutzi-conversation{max-height:min(350px,48dvh);scrollbar-width:thin}.abhsa-conversation-guide button,.abhsa-suggestions button{max-width:100%}.abhsa .abhsa-launch::before{width:42px;height:42px;flex-basis:42px}}
+@media(max-width:359px){.abhsa-home .abhsa-nutzi-avatar{flex-basis:58px;height:72px}.abhsa-home .abhsa-nutzi-prompts button{font-size:11px;overflow-wrap:anywhere}}
+
+/* 0.8.0-beta.3 — guided consultation, touch-friendly and readable. */
+.abhsa-conversation-guide .abhsa-guide-progress{display:block;color:#164e78;font-size:.78rem;font-weight:700;letter-spacing:.02em;margin-bottom:5px}
+.abhsa-conversation-guide h3{margin:0 0 8px;color:#173b57;font-size:1.04rem;line-height:1.35}
+.abhsa-conversation-guide .abhsa-guide-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.abhsa-conversation-guide .abhsa-guide-options button{width:100%;text-align:left;min-height:44px}
+.abhsa-conversation-guide .abhsa-guide-options label{display:flex;flex-direction:column;grid-column:1/-1;color:#173b57;font-size:.85rem;font-weight:600;gap:4px}
+.abhsa-conversation-guide input[type=number]{width:100%;min-height:44px;border:1px solid #aebfcd;border-radius:7px;background:white;padding:8px 10px;font-size:16px;margin:0}
+.abhsa-conversation-guide .abhsa-guide-error:empty{display:none}
+.abhsa-conversation-guide .abhsa-guide-error{grid-column:1/-1;color:#a52c21;font-size:.83rem}
+.abhsa-conversation-guide .abhsa-guide-summary{padding:9px 10px;border-left:3px solid #2675a6;background:#fff;margin:8px 0}
+@media(max-width:359px){.abhsa-conversation-guide .abhsa-guide-options{grid-template-columns:1fr}}
+
+/* Beta 4 — keep the active conversation clear of competing fixed controls. */
+body.abhsa-home-engaged .abhcx-dock,body.abhsa-home-engaged .abhsa .abhsa-launch{display:none!important}
+
+.abhsa-match-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px;margin:12px 0}
+.abhsa-match-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #cbdceb;background:#fff;border-radius:12px;white-space:normal}
+.abhsa-match-card img{width:100%;height:145px;object-fit:contain;background:#f1f5f9}
+.abhsa-match-content{padding:12px;min-width:0}
+.abhsa-match-content h4{font-size:15px;margin:8px 0;line-height:1.35;color:#0a2139}
+.abhsa-match-content p{font-size:13px;margin:4px 0 8px;line-height:1.4}
+.abhsa-match-status{display:inline-block;font-size:12px;font-weight:650;color:#135f45;background:#e6f4eb;padding:4px 7px;border-radius:5px}
+.abhsa-match-card[data-match=review] .abhsa-match-status{color:#875300;background:#fff1d2}
+.abhsa-match-content details,.abhsa-source-details{font-size:13px;white-space:normal;margin:9px 0;color:#174e79}
+.abhsa-match-content summary,.abhsa-source-details summary{cursor:pointer;min-height:36px;padding:8px 0;font-weight:650}
+.abhsa-match-content ul,.abhsa-source-details ul{margin:0 0 8px;padding-left:17px}
+.abhsa-match-content a,.abhsa-source-details a{color:#174e79;text-decoration:underline;overflow-wrap:anywhere}
+.abhsa-transfer{margin:9px 0;display:grid;gap:4px;white-space:normal}
+.abhsa-transfer button{font:inherit;font-size:13px;font-weight:700;line-height:1.35;text-transform:none;white-space:normal;letter-spacing:normal;color:#fff;background:#005da6;border:0;border-radius:7px;min-height:44px;padding:8px 12px;margin:0;text-align:center;max-width:100%}
+.abhsa-transfer span{font-size:12px;color:#8a3829}
+.abhsa-nutzi-message.abhsa-nutzi-assistant:has(.abhsa-match-cards){width:100%;max-width:100%}
+.abhsa-home .abhsa-nutzi-conversation{max-height:min(600px,65dvh)}
+.abhsa-answer-links:has(.abhsa-match-cards),.abhsa-answer-sources:has(.abhsa-source-details){display:block}
+.abhsa-nutzi-avatar[data-state=ready],.abhsa-dialog-avatar[data-state=ready]{animation:abhsa-welcome .65s ease-out}
+@media(max-width:549px){.abhsa-home .abhsa-nutzi-conversation{max-height:min(480px,58dvh);padding:8px}.abhsa-match-cards{grid-template-columns:1fr}.abhsa-match-card img{height:120px}.abhsa-match-content{padding:10px}.abhsa-nutzi-message{padding:10px}.abhsa-transfer button{width:100%}}
+@media(prefers-reduced-motion:reduce){.abhsa-nutzi-avatar,.abhsa-dialog-avatar{animation:none!important}}
+
+.abhsa-launch:hover::before{animation:abhsa-welcome .65s ease-out}
+@media(prefers-reduced-motion:reduce){.abhsa-launch:hover::before{animation:none}}
+
+/* Beta 5: explicitly mark unverified imagery and transient dialogue context. */
+.abhsa-match-card .abhsa-image-review{min-height:77px;display:grid;place-items:center;background:#f1f5f9;color:#516477;margin:0;padding:12px;font-size:13px;text-align:center}
+.abhsa-dialog-context-note{flex-basis:100%;margin:0;color:#516477;font-size:12px;line-height:1.4}
+.abhsa-dialog-context-note[hidden]{display:none!important}
+
+
+/* 0.9.2: stable dialog controls; only the conversation scrolls. */
+.abhsa dialog.abhsa-knowledge[open] {
+  display:flex; flex-direction:column; padding:0; overflow:hidden;
+  max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);
+  max-width:calc(100vw - 32px);
+}
+.abhsa-knowledge-header {
+  flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:14px 20px; border-bottom:1px solid #e6edf4; background:#fff;
+}
+.abhsa-knowledge-header>div {min-width:0;}
+.abhsa .abhsa-knowledge-header .abhsa-eyebrow,
+.abhsa .abhsa-knowledge-header h2 {padding:0; margin:0; overflow-wrap:anywhere;}
+.abhsa .abhsa-knowledge-header h2 {font-size:clamp(17px,4.7vw,23px);line-height:1.2}
+.abhsa .abhsa-knowledge-header .abhsa-modal-close {
+  position:static; flex:0 0 44px; margin:0; font-size:24px;
+}
+.abhsa-knowledge-scroll {
+  min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain;
+  padding:18px 20px 24px; scrollbar-width:thin;
+}
+.abhsa-knowledge-scroll .abhsa-knowledge-intro {font-size:13px;line-height:1.55;margin:0 0 16px}
+.abhsa-knowledge-scroll .abhsa-dialog-avatar {width:64px;height:76px;margin:0 10px 6px 0}
+.abhsa-knowledge-body {clear:both;min-width:0}
+.abhsa-knowledge-scroll .abhsa-answer-sources a {overflow-wrap:anywhere}
+@media(max-width:549px){
+  .abhsa dialog.abhsa-knowledge[open] {
+    width:calc(100vw - 16px); max-width:calc(100vw - 16px);
+    max-height:calc(100vh - 16px);
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  }
+  .abhsa-knowledge-header {padding:10px 12px}
+  .abhsa-knowledge-scroll {padding:12px 12px 18px}
+  .abhsa-knowledge .abhsa-examples button,
+  .abhsa-knowledge .abhsa-more-tools {min-height:44px}
+  .abhsa-knowledge .abhsa-question textarea {font-size:16px}
+}
+
+/* 0.9.4 – persistent question access within the existing dialog. */
+.abhsa .abhsa-question-jump{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:44px;padding:6px 12px;color:#005eab;background:#fff;border:1px solid #bdd2e5;border-radius:6px;font:inherit;font-size:13px;font-weight:650;line-height:1.2;margin:0;text-transform:none}
+.abhsa .abhsa-question-jump:focus-visible{outline:2px solid #005eab;outline-offset:2px}
+.abhsa .abhsa-knowledge-header>div{flex:1}
+.abhsa .abhsa-knowledge-scroll{scroll-padding-top:12px}
+@media(max-width:549px){
+  .abhsa .abhsa-knowledge-header{gap:6px;padding:8px 10px}
+  .abhsa .abhsa-question-jump{padding:6px 8px;white-space:nowrap}
+  .abhsa .abhsa-knowledge-header h2{font-size:clamp(15px,4.2vw,20px)}
+  .abhsa .abhsa-knowledge-header .abhsa-eyebrow{font-size:10px}
+  .abhsa .abhsa-knowledge .abhsa-conversation-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+  .abhsa .abhsa-knowledge .abhsa-conversation-tools button{margin:0;padding:5px 7px;min-height:44px;white-space:normal;line-height:1.25}
+  .abhsa .abhsa-knowledge .abhsa-conversation-tools .abhsa-speech-notice,.abhsa .abhsa-knowledge .abhsa-conversation-tools .abhsa-dialog-context-note{grid-column:1/-1}
+  .abhsa .abhsa-knowledge .abhsa-question textarea{min-height:70px}
+}
